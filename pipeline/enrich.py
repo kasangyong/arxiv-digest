@@ -128,7 +128,7 @@ def enrich_papers(client: LLMClient, papers: list[dict], budget: Budget):
 
     records = []
     for pid, (g, probs) in results.items():
-        hard = [x for x in probs if not x.startswith("numbers:")]
+        hard = [x for x in probs if not x.startswith(("numbers:", "hype:"))]
         if hard:
             failed[pid] = ";".join(hard)
             continue

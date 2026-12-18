@@ -9,6 +9,7 @@ REQUIRED_TEXT = ["headline_ko", "summary_ko", "plain_ko", "why_ko", "practical_k
 REL_FIELDS = ["rel_target_ko", "rel_method_ko", "rel_limit_ko"]
 
 NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
+HYPE_RE = re.compile(r"혁신적|획기적|충격|놀라운|게임 체인저|압도적|역대급")
 
 
 def _norm_num(s: str) -> str:
@@ -63,6 +64,9 @@ def problems(rec: dict, source: dict) -> list[str]:
             out.append(f"empty:{f}")
     if len(rec.get("headline_ko", "")) > 70:
         out.append("headline_too_long")
+    hype = sorted({m for f in TEXT_FIELDS for m in HYPE_RE.findall(rec.get(f, ""))})
+    if hype:
+        out.append("hype:" + ",".join(hype))
     bad = unsupported_numbers(rec, source["title"] + " " + source["abstract"])
     if bad:
         out.append("numbers:" + ",".join(bad))

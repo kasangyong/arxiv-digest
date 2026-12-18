@@ -36,6 +36,10 @@ PAGES = {
 MAX_AUTHORS = 8
 
 
+def num_flag(r: dict) -> bool:
+    return any(x.startswith("numbers:") for x in r["meta"].get("issues", []))
+
+
 def load_records() -> list[dict]:
     """base_id 기준 중복 제거 (나중에 처리된 것 우선)."""
     by_id: dict[str, dict] = {}
@@ -55,13 +59,13 @@ def full_item(r: dict) -> dict:
         "h": r["headline_ko"], "m": r["method_name"], "t": r["topics"], "j": r["majors"],
         "k": r["keywords"], "s": r["summary_ko"], "pl": r["plain_ko"], "w": r["why_ko"],
         "pr": r["practical_ko"], "rt": r.get("rel_target_ko", ""), "rm": r.get("rel_method_ko", ""),
-        "rl": r.get("rel_limit_ko", ""), "f": bool(r["meta"].get("issues")),
+        "rl": r.get("rel_limit_ko", ""), "f": num_flag(r),
     }
 
 
 def compact_item(r: dict) -> dict:
     return {"i": r["base_id"], "d": r["dt"], "o": r["title"], "h": r["headline_ko"], "m": r["method_name"],
-            "t": r["topics"], "k": r["keywords"], "s": r["summary_ko"], "f": bool(r["meta"].get("issues"))}
+            "t": r["topics"], "k": r["keywords"], "s": r["summary_ko"], "f": num_flag(r)}
 
 
 def write_json(path: Path, obj):

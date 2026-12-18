@@ -8,7 +8,7 @@ import logging
 
 from . import config, store
 from .llm import LLMError, QuotaExhausted
-from .verify import numbers_in
+from .verify import HYPE_RE, numbers_in
 
 log = logging.getLogger("polish")
 
@@ -55,7 +55,7 @@ def _examples() -> str:
 
 
 def _ok(new: str, rec: dict) -> bool:
-    if not new or len(new) > 70:
+    if not new or len(new) > 70 or HYPE_RE.search(new):
         return False
     allowed = numbers_in(" ".join([rec["title"], rec["summary_ko"], rec["why_ko"], rec["headline_ko"]]))
     return all(n in allowed or len(n) == 1 for n in numbers_in(new))
