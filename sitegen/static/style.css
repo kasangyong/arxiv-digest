@@ -399,11 +399,37 @@ table.rise a:hover { text-decoration: underline; }
   .hm, .net { overflow-x: auto; }
   .viz-box { padding: 12px; }
 }
-@media (max-width: 640px) {
-  #v-mind svg { min-width: 760px; }
-}
 #v-rising { overflow-x: auto; }
 @media (max-width: 640px) {
   #v-rising table.rise { min-width: 560px; }
   .sm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+
+/* 분야 구조 (시각화 1) */
+.ft { font-size: 14px; }
+.ft summary { list-style: none; cursor: pointer; }
+.ft summary::-webkit-details-marker { display: none; }
+.ft-row { display: grid; grid-template-columns: minmax(10em, 15em) 3.2em minmax(0, 560px); align-items: center; gap: 12px; padding: 5px 0; }
+.ft-major { border-top: 1px solid var(--line); }
+.ft-major:first-child { border-top: 0; }
+.ft-major > summary { padding: 8px 0; }
+.ft-name a { color: var(--text); text-decoration: none; }
+.ft-name a:hover { text-decoration: underline; }
+.ft-m { font-weight: 600; }
+.ft-m::before, .ft-s::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--faint); font-size: 11px; transition: transform .12s; }
+details[open] > summary .ft-m::before, details[open] > summary .ft-s::before { transform: rotate(90deg); }
+.ft-leaf .ft-s::before { content: ""; }
+.ft-s { padding-left: 1.2em; color: var(--text-2); }
+.ft-s a { color: var(--text-2); }
+.ft-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.ft-bar { display: block; height: 8px; }
+.ft-bar i { display: block; height: 100%; background: var(--faint); border-radius: 0 4px 4px 0; }
+.ft-s ~ .ft-bar i { opacity: .55; }
+.ft-bar i.rel { background: var(--accent); }
+.ft-minors { padding-bottom: 8px; }
+.ft-kw { margin: 2px 0 8px calc(2.3em); color: var(--muted); font-size: 13px; line-height: 1.7; }
+.ft-kw a { color: var(--text-2); }
+.ft-kw span { color: var(--faint); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .ft-row { grid-template-columns: minmax(0, 1fr) 3em 28%; gap: 8px; }
 }

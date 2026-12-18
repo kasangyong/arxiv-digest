@@ -1,6 +1,6 @@
 /* Paper Lens — 시각화 페이지 (insights.html). 외부 라이브러리 없이 SVG로 그린다.
  *
- * 1. 분야 마인드맵   대분류 → 중분류 → 키워드 (접고 펼치는 트리)
+ * 1. 분야 구조     대분류 → 중분류 → 키워드 (접고 펼치는 목록 + 막대)
  * 2. 주제 흐름       대분류별 주간 비중 (작은 차트 여러 개) + 급상승 키워드
  * 3. 분야 교차       대분류×대분류, 신뢰성 중분류×다른 대분류 히트맵
  * 4. 키워드 연결망   같은 논문에 함께 나온 키워드
@@ -83,97 +83,35 @@
     </table></div></details>`;
   }
 
-  // ---------- 1. 분야 마인드맵 ----------
-  function mindmap(root, V) {
-    const open = new Set(["reliability"]);
-    const openMinor = new Set();
-    const maxN = Math.max(1, ...V.tree.map((m) => m.n));
-    const rad = (n, base) => base + 9 * Math.sqrt(n / maxN);
-    const COLS = [0, 150, 380, 600];
-    const ROW = 24;
+  // ---------- 1. 분야 구조 ----------
+  // 대분류 → 중분류 → 키워드를 들여쓰기 목록 + 막대로. 막대는 모두 같은 눈금(가장 큰 대분류 = 100%).
+  function fieldTree(root, V) {
+    const majors = V.tree.slice().sort((a, b) => b.n - a.n);
+    const maxN = Math.max(1, ...majors.map((m) => m.n));
+    const w = (n) => `${Math.max(0.6, (n / maxN) * 100).toFixed(1)}%`;
+    const row = (cls, name, href, n, rel, title) => `
+      <span class="ft-name ${cls}"><a href="${href}"${title ? ` title="${A.esc(title)}"` : ""}>${A.esc(name)}</a></span>
+      <span class="ft-n">${n.toLocaleString()}</span>
+      <span class="ft-bar"><i class="${rel ? "rel" : ""}" style="width:${w(n)}"></i></span>`;
 
-    function draw() {
-      // 보이는 노드를 행으로 펼친다
-      const rows = [];
-      const links = [];
-      for (const m of V.tree) {
-        const mRow = { kind: "major", d: m, depth: 1, kids: [] };
-        if (open.has(m.slug)) {
-          for (const mn of m.minors) {
-            const nRow = { kind: "minor", d: mn, major: m.slug, depth: 2, kids: [] };
-            if (openMinor.has(mn.slug)) {
-              for (const [k, c] of mn.kw) nRow.kids.push({ kind: "kw", d: { name: k, n: c }, major: m.slug, minor: mn.slug, depth: 3, kids: [] });
-            }
-            mRow.kids.push(nRow);
-          }
-        }
-        rows.push(mRow);
-      }
-      // y 배치: 잎은 한 줄씩, 부모는 자식들의 가운데
-      let y = 0;
-      function place(node) {
-        if (node.kids.length) {
-          node.kids.forEach(place);
-          node.y = (node.kids[0].y + node.kids[node.kids.length - 1].y) / 2;
-        } else { node.y = y; y += ROW; }
-      }
-      rows.forEach(place);
-      const height = Math.max(y, ROW) + 20;
-      const rootNode = { kind: "root", y: (rows[0].y + rows[rows.length - 1].y) / 2 };
-
-      root.innerHTML = "";
-      const width = 860;
-      const svg = el("svg", { viewBox: `0 0 ${width} ${height}`, width: "100%", role: "img", "aria-label": "분야 마인드맵" }, root);
-      const g = el("g", { transform: "translate(14,14)" }, svg);
-      const linkG = el("g", {}, g), nodeG = el("g", {}, g);
-
-      function link(a, b, x1, x2, color) {
-        const mx = (x1 + x2) / 2;
-        el("path", { d: `M${x1},${a.y} C${mx},${a.y} ${mx},${b.y} ${x2},${b.y}`, fill: "none", stroke: color, "stroke-width": 1.4, opacity: 0.9 }, linkG);
-      }
-      function node(n, x, r, color, filled, label, sub, onClick, href) {
-        const grp = el("g", { class: "mm-node", transform: `translate(${x},${n.y})` }, nodeG);
-        const hit = el("circle", { r: Math.max(r + 6, 11), fill: "transparent" }, grp);
-        el("circle", { r, fill: filled ? color : T.SURFACE, stroke: color, "stroke-width": 2 }, grp);
-        const textG = href ? el("a", { href }, grp) : grp;
-        const t = el("text", { x: r + 7, y: 4.5, "font-size": n.kind === "major" ? 14 : 13, "font-weight": n.kind === "major" ? 700 : n.kind === "minor" ? 600 : 400, fill: n.kind === "kw" ? T.INK2 : T.INK }, textG);
-        t.textContent = label;
-        if (sub) { const s = el("tspan", { fill: T.INK3, "font-size": 12, "font-weight": 400, dx: 6 }, t); s.textContent = sub; }
-        if (onClick) { hit.style.cursor = "pointer"; grp.querySelector("circle:nth-child(2)").style.cursor = "pointer"; [hit, grp.querySelector("circle:nth-child(2)")].forEach((c) => c.addEventListener("click", onClick)); }
-        return grp;
-      }
-
-      // 루트
-      for (const m of rows) link(rootNode, m, COLS[0], COLS[1], m.d.slug === "reliability" ? T.ACCENT : T.LINK1);
-      node(rootNode, COLS[0], 7, T.INK, true, "", "", null, null);
-      for (const m of rows) {
-        const c = m.d.slug === "reliability" ? T.ACCENT : T.INK2;
-        for (const mn of m.kids) {
-          link(m, mn, COLS[1], COLS[2], m.d.slug === "reliability" ? T.ACCENT_LINE : T.LINK2);
-          for (const k of mn.kids) link(mn, k, COLS[2], COLS[3], T.LINK3);
-        }
-        const g1 = node(m, COLS[1], rad(m.d.n, 4), c, !open.has(m.d.slug), m.d.name, `${m.d.n.toLocaleString()}`,
-          () => { open.has(m.d.slug) ? open.delete(m.d.slug) : open.add(m.d.slug); draw(); },
-          `c.html?m=${m.d.slug}`);
-        g1.addEventListener("mousemove", (ev) => showTip(`<b>${A.esc(m.d.name)}</b><br>${m.d.n.toLocaleString()}편 · 중분류 ${m.d.minors.length}개<br><span class="muted">원을 누르면 ${open.has(m.d.slug) ? "접기" : "펼치기"}</span>`, ev));
-        g1.addEventListener("mouseleave", hideTip);
-        for (const mn of m.kids) {
-          const hasKw = mn.d.kw.length > 0;
-          const g2 = node(mn, COLS[2], rad(mn.d.n, 3), c, hasKw && !openMinor.has(mn.d.slug), mn.d.name, `${mn.d.n.toLocaleString()}`,
-            hasKw ? () => { openMinor.has(mn.d.slug) ? openMinor.delete(mn.d.slug) : openMinor.add(mn.d.slug); draw(); } : null,
-            `c.html?${A.qs({ m: m.d.slug, s: mn.d.slug })}`);
-          g2.addEventListener("mousemove", (ev) => showTip(`<b>${A.esc(mn.d.name)}</b><br>전체 ${mn.d.n.toLocaleString()}편 · 최근 4주 ${mn.d.recent.toLocaleString()}편${hasKw ? `<br>자주 나온 키워드: ${mn.d.kw.slice(0, 3).map((x) => A.esc(x[0])).join(", ")}<br><span class="muted">원을 누르면 키워드 ${openMinor.has(mn.d.slug) ? "접기" : "펼치기"}</span>` : ""}`, ev));
-          g2.addEventListener("mouseleave", hideTip);
-          for (const k of mn.kids) {
-            const g3 = node(k, COLS[3], 3.5, T.EDGE, true, k.d.name, `${k.d.n}`, null,
-              `c.html?${A.qs({ m: m.d.slug, s: mn.d.slug, k: k.d.name.toLowerCase() })}`);
-            g3.addEventListener("mousemove", (ev) => showTip(`<b>${A.esc(k.d.name)}</b><br>${A.esc(mn.d.name)} 논문 중 ${k.d.n}편`, ev));
-            g3.addEventListener("mouseleave", hideTip);
-          }
-        }
-      }
-    }
-    draw();
+    root.innerHTML = `<div class="ft">${majors.map((m) => {
+      const rel = m.slug === "reliability";
+      const minors = m.minors.slice().sort((a, b) => b.n - a.n);
+      return `<details class="ft-major"${rel ? " open" : ""}>
+        <summary class="ft-row">${row("ft-m", m.name, `c.html?m=${m.slug}`, m.n, rel, "")}</summary>
+        <div class="ft-minors">${minors.map((mn) => {
+          const href = `c.html?${A.qs({ m: m.slug, s: mn.slug })}`;
+          const title = `최근 4주 ${mn.recent.toLocaleString()}편`;
+          if (!mn.kw.length) return `<div class="ft-row ft-leaf">${row("ft-s", mn.name, href, mn.n, rel, title)}</div>`;
+          return `<details class="ft-minor">
+            <summary class="ft-row">${row("ft-s", mn.name, href, mn.n, rel, title)}</summary>
+            <p class="ft-kw">${mn.kw.map(([k, c]) =>
+              `<a href="c.html?${A.qs({ m: m.slug, s: mn.slug, k: k.toLowerCase() })}">${A.esc(k)}</a> <span>${c}</span>`).join(" · ")}</p>
+          </details>`;
+        }).join("")}</div>
+      </details>`;
+    }).join("")}</div>
+    <p class="viz-note">막대는 모두 같은 눈금입니다 (가장 많은 대분류 = 전체 길이). 한 논문이 여러 분야에 속할 수 있어 합계는 전체 논문 수보다 큽니다.</p>`;
   }
 
   // ---------- 2. 주제 흐름 ----------
@@ -433,8 +371,8 @@
       <h1>시각화</h1>
       <p class="lead">정리된 논문 ${A.META.total.toLocaleString()}편을 분야·키워드·시간 축으로 봅니다.
         ${covered < V.weeks.length ? `<br><span class="muted">과거 데이터를 채우는 중입니다 (${V.weeks.length}주 중 ${covered}주 처리 완료). 처리율이 낮은 주는 추이에서 제외합니다.</span>` : ""}</p>
-      <section class="viz-sec"><h2>분야 마인드맵</h2>
-        <p class="viz-desc">대분류 → 중분류 → 자주 나온 키워드. 원을 누르면 펼치고 접습니다. 이름을 누르면 해당 논문 목록으로 갑니다.</p>
+      <section class="viz-sec"><h2>분야 구조</h2>
+        <p class="viz-desc">대분류 → 중분류 → 자주 나온 키워드. 줄을 누르면 펼치고 접습니다. 이름을 누르면 해당 논문 목록으로 갑니다.</p>
         <div id="v-mind" class="viz-box"></div></section>
       <section class="viz-sec"><h2>주제 흐름</h2>
         <p class="viz-desc">대분류별로 그 주 전체 논문 중 차지한 비중입니다. 분야마다 세로 눈금이 다르니 모양(오르내림)을 보세요.</p>
@@ -445,7 +383,7 @@
       <section class="viz-sec"><h2>키워드 연결망</h2>
         <p class="viz-desc">같은 논문에 함께 나온 키워드를 선으로 이었습니다. 원에 마우스를 올리면 연결된 키워드만 강조됩니다.</p>
         <div id="v-net" class="viz-box"></div></section>`;
-    mindmap(document.getElementById("v-mind"), V);
+    fieldTree(document.getElementById("v-mind"), V);
     smallMultiples(document.getElementById("v-trend"), V);
     risingKeywords(document.getElementById("v-rising"), V);
     crossViews(document.getElementById("v-cross"), V);
