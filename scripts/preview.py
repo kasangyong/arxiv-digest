@@ -27,13 +27,12 @@ def rebuild():
     if r.returncode != 0:
         print("build failed:\n", r.stderr[-2000:], flush=True)
         return
-    old = ROOT / "dist_old"
-    shutil.rmtree(old, ignore_errors=True)
-    if DIST.exists():
-        DIST.rename(old)
-    TMP.rename(DIST)
-    shutil.rmtree(old, ignore_errors=True)
-    print(time.strftime("%H:%M:%S"), r.stdout.strip(), flush=True)
+    # Windows/OneDrive에서는 폴더 이름 바꾸기가 거부될 수 있어 내용을 덮어쓴다.
+    try:
+        shutil.copytree(TMP, DIST, dirs_exist_ok=True)
+        print(time.strftime("%H:%M:%S"), r.stdout.strip(), flush=True)
+    except OSError as e:
+        print("copy failed (다음 주기에 재시도):", e, flush=True)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -67,7 +66,10 @@ def main():
         webbrowser.open(url)
     while True:
         time.sleep(args.interval)
-        rebuild()
+        try:
+            rebuild()
+        except Exception as e:  # 미리보기 서버는 계속 살아 있어야 한다
+            print("rebuild error:", e, flush=True)
 
 
 if __name__ == "__main__":

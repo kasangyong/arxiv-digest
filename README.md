@@ -3,7 +3,7 @@
 arXiv AI 논문을 분야별(대분류 14 / 중분류 50)로 나누고 한국어로 정리하는 사이트입니다. 신뢰성·검증 분야를 대표 분야로 다룹니다.
 
 - 원본 데이터: [kasangyong/dataset](https://github.com/kasangyong/dataset) `data/curated/arxiv_papers` (읽기 전용)
-- 설계: [DESIGN.md](DESIGN.md)
+- 설계: [DESIGN.md](DESIGN.md) · 고도화 방향: [ROADMAP.md](ROADMAP.md)
 
 ## 구조
 

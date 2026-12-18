@@ -177,3 +177,31 @@ table.rise tr:last-child td { border-bottom: 0; }
   .card { padding: 16px; }
   .headline { font-size: 17px; }
 }
+
+/* 시각화 */
+.viz-sec { margin-top: 10px; }
+.viz-desc { color: var(--muted); font-size: 14.5px; margin: -6px 0 12px; }
+.viz-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; overflow-x: auto; }
+.viz-note { color: var(--muted); font-size: 14.5px; margin: 6px 0; }
+.viz-sub { font-size: 16px; margin: 26px 0 10px; }
+.muted { color: var(--faint); font-weight: 400; }
+.viz-tip { position: fixed; z-index: 50; max-width: 300px; background: #1c1d21; color: #fff; font-size: 13px; line-height: 1.5; padding: 8px 11px; border-radius: 8px; pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+.viz-tip .muted { color: #b9bcc4; }
+.viz-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; font-size: 13.5px; color: var(--muted); }
+.mm-node text { font-family: var(--font); }
+.mm-node a text:hover { text-decoration: underline; }
+.sm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 18px; }
+.sm-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; }
+.sm-name { font-weight: 600; }
+.sm-name.rel { color: var(--accent); }
+.sm-val { color: var(--muted); font-variant-numeric: tabular-nums; }
+.hm { margin-top: 4px; }
+.hm svg text { font-family: var(--font); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.legend .ramp { display: inline-block; width: 140px; height: 10px; border-radius: 5px; }
+.legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; }
+.net svg text { font-family: var(--font); }
+.tableview { margin-top: 12px; font-size: 13.5px; }
+.tableview summary { cursor: pointer; color: var(--muted); }
+.tablewrap { overflow-x: auto; margin-top: 8px; }
+.tablewrap table.rise { font-size: 12.5px; white-space: nowrap; }

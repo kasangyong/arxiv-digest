@@ -22,6 +22,7 @@ from jinja2 import Environment, FileSystemLoader
 from pipeline import config, store
 from pipeline.digest import iso_week
 from pipeline.taxonomy import MAJORS, MINORS, TAXONOMY_VERSION
+from sitegen.viz import KeywordIndex, build_viz
 
 HERE = Path(__file__).resolve().parent
 PAGES = {
@@ -30,6 +31,7 @@ PAGES = {
     "d.html": ("day", "날짜별 논문"),
     "p.html": ("paper", "논문"),
     "w.html": ("weekly", "주간 다이제스트"),
+    "insights.html": ("insights", "시각화"),
     "search.html": ("search", "검색"),
     "about.html": ("about", "소개"),
 }
@@ -165,7 +167,11 @@ def main():
     out.mkdir(parents=True)
 
     records = load_records()
+    kwi = KeywordIndex(records)
+    for r in records:  # 키워드 표기 통일 (LLMs, large language models → LLM 등)
+        r["keywords"] = kwi.canon(r.get("keywords"))
     meta = build_data(records, out)
+    write_json(out / "data" / "viz.json", build_viz(records, kwi, store.load_state().get("sources", {})))
     build_pages(out)
     if not args.no_search:
         asyncio.run(build_search(records, out))

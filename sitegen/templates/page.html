@@ -15,6 +15,7 @@
   <div class="wrap top-inner">
     <a class="brand" href="./">Paper Lens<span class="brand-sub">AI 논문 한국어 정리</span></a>
     <nav class="top-links">
+      <a href="insights.html">시각화</a>
       <a href="w.html">주간 다이제스트</a>
       <a href="search.html">검색</a>
       <a href="about.html">소개</a>
@@ -31,5 +32,6 @@
 </footer>
 {% if page == "search" %}<script src="pagefind/pagefind-ui.js"></script>{% endif %}
 <script src="static/app.js"></script>
+{% if page == "insights" %}<script src="static/viz.js"></script>{% endif %}
 </body>
 </html>

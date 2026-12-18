@@ -403,7 +403,14 @@
     </div>`;
   }
 
-  const PAGES = { home: pageHome, category: pageCategory, day: pageDay, paper: pagePaper, weekly: pageWeekly, search: pageSearch, about: pageAbout };
+  function pageInsights() {
+    renderNav(null);
+    setTitle("시각화");
+    if (!window.PaperLensViz) { app.innerHTML = `<p class="empty">시각화 스크립트를 불러오지 못했습니다.</p>`; return; }
+    return window.PaperLensViz.render({ app, META, MINOR, MAJOR, MAJOR_COLOR, getJSON, esc, fmtDate, qs, sparkline });
+  }
+
+  const PAGES = { home: pageHome, category: pageCategory, day: pageDay, paper: pagePaper, weekly: pageWeekly, search: pageSearch, about: pageAbout, insights: pageInsights };
 
   getJSON("data/meta.json").then((meta) => {
     indexMeta(meta);
