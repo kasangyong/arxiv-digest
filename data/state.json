@@ -1,0 +1,40 @@
+{
+ "sources": {
+  "2026-12-15": {
+   "sha": "62421253ab7af42f8bd4b961179e31053498036f",
+   "rows": 458,
+   "complete": false
+  },
+  "2026-12-14": {
+   "sha": "857985525b28228ad2411e21c29fcc1dee2a40a6",
+   "rows": 374,
+   "complete": false
+  },
+  "2026-12-13": {
+   "sha": "ecfc9c0ce0bd74eb43c59278a26be19dc6e3e0a6",
+   "rows": 232,
+   "complete": false
+  },
+  "2026-12-12": {
+   "sha": "4e7ff1b7f6c90e59baa887f0e18c7e52cb1907ff",
+   "rows": 305,
+   "complete": false
+  },
+  "2026-12-11": {
+   "sha": "1f4f96a128f2b2cb48f801d56c872ffeec4d12ac",
+   "rows": 470,
+   "complete": false
+  },
+  "2026-12-10": {
+   "sha": "b12bfb3a454a846ab4eeabbae9b35ad98f62346d",
+   "rows": 456,
+   "complete": false
+  },
+  "2026-12-09": {
+   "sha": "8f8db642382d8585b0d755b54c42061804aa7740",
+   "rows": 422,
+   "complete": false
+  }
+ },
+ "updated_at": "2026-12-18T04:06:07Z"
+}
