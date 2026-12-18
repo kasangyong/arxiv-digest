@@ -433,3 +433,4 @@ details[open] > summary .ft-m::before, details[open] > summary .ft-s::before { t
 .chip .n { color: var(--faint); opacity: 1; }
 /* 제호: 명조 글자만 */
 .brand { font-family: var(--serif); font-weight: 700; font-size: 20px; letter-spacing: -0.03em; }
+.empty .retry { margin-top: 12px; font: inherit; font-size: 14px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; }

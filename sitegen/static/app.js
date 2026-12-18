@@ -35,10 +35,18 @@
   const cache = new Map();
   function getJSON(path) {
     if (!cache.has(path)) {
-      cache.set(path, fetch(path).then((r) => {
+      // 일시적인 실패(배포·재빌드 중 등)는 잠깐 쉬었다가 두 번 더 시도한다. 404는 바로 실패.
+      const load = (left) => fetch(path).then((r) => {
+        if (r.status === 404) throw Object.assign(new Error(`${path}: 404`), { final: true });
         if (!r.ok) throw new Error(`${path}: ${r.status}`);
         return r.json();
-      }));
+      }).catch((err) => {
+        if (err.final || left <= 0) throw err;
+        return new Promise((res) => setTimeout(res, left === 2 ? 400 : 1200)).then(() => load(left - 1));
+      });
+      const p = load(2);
+      p.catch(() => cache.delete(path)); // 실패한 요청은 캐시에 남기지 않는다
+      cache.set(path, p);
     }
     return cache.get(path);
   }
@@ -637,6 +645,6 @@
     return (PAGES[PAGE] || pageFeed)();
   }).catch((err) => {
     console.error(err);
-    app.innerHTML = `<p class="empty">데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>`;
+    app.innerHTML = `<div class="empty"><p>데이터를 불러오지 못했습니다.</p><button type="button" class="retry" onclick="location.reload()">다시 시도</button></div>`;
   });
 })();
