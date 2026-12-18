@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }} · Paper Lens</title>
 <meta name="description" content="arXiv AI 논문을 분야별로 분류하고 한국어로 정리합니다. 신뢰성·검증 분야를 중심으로 매일 갱신됩니다.">
+<script>
+  // 화면이 그려지기 전에 테마를 정한다 (저장된 선택 > 시스템 설정)
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="static/style.css">
@@ -13,15 +22,21 @@
 <body data-page="{{ page }}">
 <header class="top">
   <div class="wrap top-inner">
-    <a class="brand" href="./">Paper Lens<span class="brand-sub">AI 논문 한국어 정리</span></a>
-    <nav class="top-links">
-      <a href="insights.html">시각화</a>
-      <a href="w.html">주간 다이제스트</a>
-      <a href="search.html">검색</a>
-      <a href="about.html">소개</a>
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>Paper Lens</a>
+    <nav class="main-nav" aria-label="주 메뉴">
+      <a href="./" data-nav="feed">논문</a>
+      <a href="c.html" data-nav="category">분야</a>
+      <a href="insights.html" data-nav="insights">시각화</a>
+      <a href="w.html" data-nav="weekly">주간 다이제스트</a>
+      <a href="about.html" data-nav="about">소개</a>
     </nav>
+    <form class="top-search" action="search.html" method="get" role="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label class="sr-only" for="q">검색</label>
+      <input id="q" name="q" type="search" placeholder="논문 검색 (한국어·영어)" autocomplete="off">
+    </form>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="다크 모드 전환" title="테마 전환"></button>
   </div>
-  <nav class="wrap majors" id="major-nav" aria-label="대분류"></nav>
 </header>
 <main class="wrap" id="app"><p class="loading">불러오는 중…</p></main>
 <footer class="foot">

@@ -11,11 +11,21 @@
 (() => {
   "use strict";
 
-  const ACCENT = "#0f6e63";
-  const NEUTRAL = "#8d9099";
-  const INK = "#1c1d21", INK2 = "#62656e", GRID = "#e7e7e7", AXIS = "#c2c2c2";
-  const BLUE_RAMP = ["#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"];
-  const DIV_NEG = "#ec4647", DIV_POS = "#257de0", DIV_MID = "#efefef";
+  // 라이트/다크 색. 다크는 같은 계열을 어두운 배경에 맞게 따로 고른 값 (자동 반전 아님).
+  const BLUE = ["#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"];
+  const THEMES = {
+    light: {
+      ACCENT: "#0f6e63", NEUTRAL: "#8d9099", INK: "#1c1d21", INK2: "#62656e", INK3: "#8d9099", GRID: "#e7e7e7", AXIS: "#c2c2c2",
+      SURFACE: "#ffffff", EMPTY: "#f4f3ef", NA: "#eeede8", LINK1: "#d6d4cd", LINK2: "#dcdad3", LINK3: "#e6e5e0",
+      ACCENT_LINE: "#9fcfc6", EDGE: "#b9b7b0", RAMP: BLUE, DIV_NEG: "#ec4647", DIV_POS: "#257de0", DIV_MID: "#efefef",
+    },
+    dark: {
+      ACCENT: "#00b89a", NEUTRAL: "#6b6e77", INK: "#e9e9ec", INK2: "#a2a5ad", INK3: "#7d8089", GRID: "#303030", AXIS: "#474747",
+      SURFACE: "#18191c", EMPTY: "#212327", NA: "#1d1f22", LINK1: "#3a3c42", LINK2: "#34363b", LINK3: "#2c2e33",
+      ACCENT_LINE: "#1e6b5e", EDGE: "#5a5d64", RAMP: BLUE.slice().reverse(), DIV_NEG: "#eb6263", DIV_POS: "#338ced", DIV_MID: "#383838",
+    },
+  };
+  let T = THEMES.light;
   const MIN_COVERAGE = 0.5;
   const SVGNS = "http://www.w3.org/2000/svg";
 
@@ -29,12 +39,12 @@
     return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
   }
   function seq(t) { // 0..1 → 파란 단색 계열
-    const i = Math.max(0, Math.min(BLUE_RAMP.length - 1, Math.round(t * (BLUE_RAMP.length - 1))));
-    return BLUE_RAMP[i];
+    const i = Math.max(0, Math.min(T.RAMP.length - 1, Math.round(t * (T.RAMP.length - 1))));
+    return T.RAMP[i];
   }
   function diverging(v) { // -1..1 → 빨강 ↔ 회색 ↔ 파랑
     const t = Math.max(-1, Math.min(1, v));
-    return t >= 0 ? mix(DIV_MID, DIV_POS, t) : mix(DIV_MID, DIV_NEG, -t);
+    return t >= 0 ? mix(T.DIV_MID, T.DIV_POS, t) : mix(T.DIV_MID, T.DIV_NEG, -t);
   }
   function weekStart(w) {
     const [y, ww] = w.split("-W").map(Number);
@@ -124,23 +134,23 @@
       function node(n, x, r, color, filled, label, sub, onClick, href) {
         const grp = el("g", { class: "mm-node", transform: `translate(${x},${n.y})` }, nodeG);
         const hit = el("circle", { r: Math.max(r + 6, 11), fill: "transparent" }, grp);
-        el("circle", { r, fill: filled ? color : "#fff", stroke: color, "stroke-width": 2 }, grp);
+        el("circle", { r, fill: filled ? color : T.SURFACE, stroke: color, "stroke-width": 2 }, grp);
         const textG = href ? el("a", { href }, grp) : grp;
-        const t = el("text", { x: r + 7, y: 4.5, "font-size": n.kind === "major" ? 14 : 13, "font-weight": n.kind === "major" ? 700 : n.kind === "minor" ? 600 : 400, fill: n.kind === "kw" ? INK2 : INK }, textG);
+        const t = el("text", { x: r + 7, y: 4.5, "font-size": n.kind === "major" ? 14 : 13, "font-weight": n.kind === "major" ? 700 : n.kind === "minor" ? 600 : 400, fill: n.kind === "kw" ? T.INK2 : T.INK }, textG);
         t.textContent = label;
-        if (sub) { const s = el("tspan", { fill: "#8d9099", "font-size": 12, "font-weight": 400, dx: 6 }, t); s.textContent = sub; }
+        if (sub) { const s = el("tspan", { fill: T.INK3, "font-size": 12, "font-weight": 400, dx: 6 }, t); s.textContent = sub; }
         if (onClick) { hit.style.cursor = "pointer"; grp.querySelector("circle:nth-child(2)").style.cursor = "pointer"; [hit, grp.querySelector("circle:nth-child(2)")].forEach((c) => c.addEventListener("click", onClick)); }
         return grp;
       }
 
       // 루트
-      for (const m of rows) link(rootNode, m, COLS[0], COLS[1], m.d.slug === "reliability" ? ACCENT : "#d6d4cd");
-      node(rootNode, COLS[0], 7, INK, true, "", "", null, null);
+      for (const m of rows) link(rootNode, m, COLS[0], COLS[1], m.d.slug === "reliability" ? T.ACCENT : T.LINK1);
+      node(rootNode, COLS[0], 7, T.INK, true, "", "", null, null);
       for (const m of rows) {
-        const c = m.d.slug === "reliability" ? ACCENT : INK2;
+        const c = m.d.slug === "reliability" ? T.ACCENT : T.INK2;
         for (const mn of m.kids) {
-          link(m, mn, COLS[1], COLS[2], m.d.slug === "reliability" ? "#9fcfc6" : "#dcdad3");
-          for (const k of mn.kids) link(mn, k, COLS[2], COLS[3], "#e6e5e0");
+          link(m, mn, COLS[1], COLS[2], m.d.slug === "reliability" ? T.ACCENT_LINE : T.LINK2);
+          for (const k of mn.kids) link(mn, k, COLS[2], COLS[3], T.LINK3);
         }
         const g1 = node(m, COLS[1], rad(m.d.n, 4), c, !open.has(m.d.slug), m.d.name, `${m.d.n.toLocaleString()}`,
           () => { open.has(m.d.slug) ? open.delete(m.d.slug) : open.add(m.d.slug); draw(); },
@@ -155,7 +165,7 @@
           g2.addEventListener("mousemove", (ev) => showTip(`<b>${A.esc(mn.d.name)}</b><br>전체 ${mn.d.n.toLocaleString()}편 · 최근 4주 ${mn.d.recent.toLocaleString()}편${hasKw ? `<br>자주 나온 키워드: ${mn.d.kw.slice(0, 3).map((x) => A.esc(x[0])).join(", ")}<br><span class="muted">원을 누르면 키워드 ${openMinor.has(mn.d.slug) ? "접기" : "펼치기"}</span>` : ""}`, ev));
           g2.addEventListener("mouseleave", hideTip);
           for (const k of mn.kids) {
-            const g3 = node(k, COLS[3], 3.5, "#b9b7b0", true, k.d.name, `${k.d.n}`, null,
+            const g3 = node(k, COLS[3], 3.5, T.EDGE, true, k.d.name, `${k.d.n}`, null,
               `c.html?${A.qs({ m: m.d.slug, s: mn.d.slug, k: k.d.name.toLowerCase() })}`);
             g3.addEventListener("mousemove", (ev) => showTip(`<b>${A.esc(k.d.name)}</b><br>${A.esc(mn.d.name)} 논문 중 ${k.d.n}편`, ev));
             g3.addEventListener("mouseleave", hideTip);
@@ -194,19 +204,19 @@
       </div>`).join("")}</div>`;
     root.querySelectorAll(".sm").forEach((box) => {
       const p = panels[+box.dataset.idx];
-      const color = p.m.slug === "reliability" ? ACCENT : INK2;
+      const color = p.m.slug === "reliability" ? T.ACCENT : T.INK2;
       const max = Math.max(...p.share, 0.01), min = 0;
       const x = (j) => PADL + (j * (W - PADL - PADR)) / (ew.length - 1);
       const y = (v) => PADT + (1 - (v - min) / (max - min)) * (H - PADT - PADB);
       const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `${p.m.name} 주별 비중` }, box.querySelector(".sm-plot"));
-      el("line", { x1: PADL, x2: W - PADR, y1: y(0), y2: y(0), stroke: AXIS, "stroke-width": 1 }, svg);
-      el("line", { x1: PADL, x2: W - PADR, y1: y(max), y2: y(max), stroke: GRID, "stroke-width": 1 }, svg);
-      const mt = el("text", { x: W - PADR, y: y(max) - 2, "text-anchor": "end", "font-size": 10, fill: "#8d9099" }, svg); mt.textContent = pct(max, 0);
+      el("line", { x1: PADL, x2: W - PADR, y1: y(0), y2: y(0), stroke: T.AXIS, "stroke-width": 1 }, svg);
+      el("line", { x1: PADL, x2: W - PADR, y1: y(max), y2: y(max), stroke: T.GRID, "stroke-width": 1 }, svg);
+      const mt = el("text", { x: W - PADR, y: y(max) - 2, "text-anchor": "end", "font-size": 10, fill: T.INK3 }, svg); mt.textContent = pct(max, 0);
       el("polyline", { points: p.share.map((v, j) => `${x(j)},${y(v)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
-      const lab0 = el("text", { x: PADL, y: H - 3, "font-size": 10, fill: "#8d9099" }, svg); lab0.textContent = weekLabel(ew[0].w);
-      const lab1 = el("text", { x: W - PADR, y: H - 3, "font-size": 10, fill: "#8d9099", "text-anchor": "end" }, svg); lab1.textContent = weekLabel(ew[ew.length - 1].w);
-      const cross = el("line", { y1: PADT, y2: H - PADB, stroke: AXIS, "stroke-width": 1, visibility: "hidden" }, svg);
-      const dot = el("circle", { r: 4, fill: color, stroke: "#fff", "stroke-width": 2, visibility: "hidden" }, svg);
+      const lab0 = el("text", { x: PADL, y: H - 3, "font-size": 10, fill: T.INK3 }, svg); lab0.textContent = weekLabel(ew[0].w);
+      const lab1 = el("text", { x: W - PADR, y: H - 3, "font-size": 10, fill: T.INK3, "text-anchor": "end" }, svg); lab1.textContent = weekLabel(ew[ew.length - 1].w);
+      const cross = el("line", { y1: PADT, y2: H - PADB, stroke: T.AXIS, "stroke-width": 1, visibility: "hidden" }, svg);
+      const dot = el("circle", { r: 4, fill: color, stroke: T.SURFACE, "stroke-width": 2, visibility: "hidden" }, svg);
       const hit = el("rect", { x: 0, y: 0, width: W, height: H, fill: "transparent" }, svg);
       hit.addEventListener("mousemove", (ev) => {
         const r = svg.getBoundingClientRect();
@@ -235,7 +245,7 @@
     root.innerHTML = `<h3 class="viz-sub">${weekLabel(cur.w)} 급상승 키워드 <span class="muted">(지난주 대비 비중 변화)</span></h3>
       <table class="rise"><thead><tr><th>키워드</th><th class="num">이번 주</th><th class="num">지난주</th><th class="num">비중 변화</th><th>추이</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><td><a href="search.html?q=${encodeURIComponent(r.k)}">${A.esc(r.k)}</a></td><td class="num">${r.c}</td><td class="num">${r.p}</td>
-        <td class="num">${r.d >= 0 ? "+" : ""}${(r.d * 100).toFixed(2)}%p</td><td>${A.sparkline(r.spark, INK2, 90, 22)}</td></tr>`).join("")}</tbody></table>`;
+        <td class="num">${r.d >= 0 ? "+" : ""}${(r.d * 100).toFixed(2)}%p</td><td>${A.sparkline(r.spark, T.INK2, 90, 22)}</td></tr>`).join("")}</tbody></table>`;
   }
 
   // ---------- 3. 분야 교차 히트맵 ----------
@@ -243,17 +253,17 @@
     const W = rowW + colLabels.length * cell + 84, H = colH + rowLabels.length * cell + 4;
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `max-width:${W}px`, role: "img" }, root);
     colLabels.forEach((c, j) => {
-      const t = el("text", { transform: `translate(${rowW + j * cell + cell / 2 + 4},${colH - 6}) rotate(-50)`, "font-size": 12, fill: INK2 }, svg);
+      const t = el("text", { transform: `translate(${rowW + j * cell + cell / 2 + 4},${colH - 6}) rotate(-50)`, "font-size": 12, fill: T.INK2 }, svg);
       t.textContent = c;
     });
     rowLabels.forEach((r, i) => {
-      const t = el("text", { x: rowW - 8, y: colH + i * cell + cell / 2 + 4, "text-anchor": "end", "font-size": 12.5, fill: INK }, svg);
+      const t = el("text", { x: rowW - 8, y: colH + i * cell + cell / 2 + 4, "text-anchor": "end", "font-size": 12.5, fill: T.INK }, svg);
       t.textContent = r;
       colLabels.forEach((_, j) => {
         const v = value(i, j);
-        const rect = el("rect", { x: rowW + j * cell + 1, y: colH + i * cell + 1, width: cell - 2, height: cell - 2, rx: 4, fill: v === null ? "#f6f5f1" : color(v, i, j) }, svg);
+        const rect = el("rect", { x: rowW + j * cell + 1, y: colH + i * cell + 1, width: cell - 2, height: cell - 2, rx: 4, fill: v === null ? T.EMPTY : color(v, i, j) }, svg);
         if (v === null) return;
-        rect.addEventListener("mousemove", (ev) => { rect.setAttribute("stroke", INK); rect.setAttribute("stroke-width", 1.5); showTip(tipFn(i, j), ev); });
+        rect.addEventListener("mousemove", (ev) => { rect.setAttribute("stroke", T.INK); rect.setAttribute("stroke-width", 1.5); showTip(tipFn(i, j), ev); });
         rect.addEventListener("mouseleave", () => { rect.removeAttribute("stroke"); hideTip(); });
       });
     });
@@ -280,12 +290,12 @@
       heatmap(box, {
         rowLabels: labels, colLabels: labels,
         value: (i, j) => (i === j ? null : mode === "count" ? C.m[i][j] : (C.m[i][j] >= 5 ? lift(i, j) : -1)),
-        color: (v) => (mode === "count" ? (v ? seq(Math.sqrt(v / maxOff)) : "#f6f5f1") : v < 0 ? "#f1f0ec" : diverging(Math.log2(v) / 2)),
+        color: (v) => (mode === "count" ? (v ? seq(Math.sqrt(v / maxOff)) : T.EMPTY) : v < 0 ? T.NA : diverging(Math.log2(v) / 2)),
         tipFn: (i, j) => `<b>${A.esc(labels[i])} × ${A.esc(labels[j])}</b><br>함께 붙은 논문 ${C.m[i][j].toLocaleString()}편` +
           (C.m[i][j] >= 5 ? `<br>연관도 ${lift(i, j).toFixed(2)}배 <span class="muted">(1보다 크면 우연보다 자주 함께)</span>` : `<br><span class="muted">표본이 적어 연관도 생략</span>`),
         legend: mode === "count"
-          ? `<div class="legend"><span>적음</span><span class="ramp" style="background:linear-gradient(90deg,${BLUE_RAMP[0]},${BLUE_RAMP[6]},${BLUE_RAMP[12]})"></span><span>많음</span><span class="muted">· 칸에 올리면 숫자가 보입니다</span></div>`
-          : `<div class="legend"><span>우연보다 드묾 (¼배)</span><span class="ramp" style="background:linear-gradient(90deg,${DIV_NEG},${DIV_MID},${DIV_POS})"></span><span>우연보다 잦음 (4배)</span><span class="muted">· 회색 칸은 표본 5편 미만</span></div>`,
+          ? `<div class="legend"><span>적음</span><span class="ramp" style="background:linear-gradient(90deg,${T.RAMP[0]},${T.RAMP[6]},${T.RAMP[12]})"></span><span>많음</span><span class="muted">· 칸에 올리면 숫자가 보입니다</span></div>`
+          : `<div class="legend"><span>우연보다 드묾 (¼배)</span><span class="ramp" style="background:linear-gradient(90deg,${T.DIV_NEG},${T.DIV_MID},${T.DIV_POS})"></span><span>우연보다 잦음 (4배)</span><span class="muted">· 회색 칸은 표본 5편 미만</span></div>`,
       });
     }
     root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
@@ -301,9 +311,9 @@
     const maxR = Math.max(1, ...R.m.flat());
     heatmap(root.querySelector("#hm-rel"), {
       rowLabels: rl, colLabels: cl, value: (i, j) => R.m[i][j], rowW: 150,
-      color: (v) => (v ? seq(Math.sqrt(v / maxR)) : "#f6f5f1"),
+      color: (v) => (v ? seq(Math.sqrt(v / maxR)) : T.EMPTY),
       tipFn: (i, j) => `<b>${A.esc(rl[i])} × ${A.esc(cl[j])}</b><br>${R.m[i][j].toLocaleString()}편`,
-      legend: `<div class="legend"><span>적음</span><span class="ramp" style="background:linear-gradient(90deg,${BLUE_RAMP[0]},${BLUE_RAMP[6]},${BLUE_RAMP[12]})"></span><span>많음</span></div>`,
+      legend: `<div class="legend"><span>적음</span><span class="ramp" style="background:linear-gradient(90deg,${T.RAMP[0]},${T.RAMP[6]},${T.RAMP[12]})"></span><span>많음</span></div>`,
     });
     root.querySelector("#hm-rel").insertAdjacentHTML("afterend", tableHTML(["신뢰성 중분류", ...cl], rl.map((l, i) => [l, ...R.m[i]])));
   }
@@ -347,8 +357,8 @@
     root.innerHTML = `<div class="viz-controls"><label>분야 <select id="net-pick">${keys.map((k) => `<option value="${k}">${k === "all" ? "전체" : A.esc(majorName(k))}</option>`).join("")}</select></label>
       <span class="muted">원 크기 = 키워드가 나온 논문 수 · 선 굵기 = 같은 논문에 함께 나온 횟수 · 누르면 검색</span></div>
       <div id="net-svg" class="net"></div>
-      <div class="legend"><span class="sw" style="background:${ACCENT}"></span><span>주로 신뢰성·검증 논문에 나온 키워드</span>
-        <span class="sw" style="background:${NEUTRAL};margin-left:12px"></span><span>그 외</span></div>`;
+      <div class="legend"><span class="sw" style="background:${T.ACCENT}"></span><span>주로 신뢰성·검증 논문에 나온 키워드</span>
+        <span class="sw" style="background:${T.NEUTRAL};margin-left:12px"></span><span>그 외</span></div>`;
     const box = root.querySelector("#net-svg");
     function draw(key) {
       const net = V.networks[key];
@@ -364,16 +374,16 @@
       const { P, E, maxW } = layout(nodes, net.edges, W, H);
       const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "키워드 연결망" }, box);
       const eg = el("g", {}, svg), ng = el("g", {}, svg), lg = el("g", {}, svg);
-      const lines = E.map(([a, b, w]) => el("line", { x1: P[a][0], y1: P[a][1], x2: P[b][0], y2: P[b][1], stroke: "#b9b7b0", "stroke-width": 0.6 + 2.6 * (w / maxW), opacity: 0.45 }, eg));
+      const lines = E.map(([a, b, w]) => el("line", { x1: P[a][0], y1: P[a][1], x2: P[b][0], y2: P[b][1], stroke: T.EDGE, "stroke-width": 0.6 + 2.6 * (w / maxW), opacity: 0.45 }, eg));
       const nb = nodes.map(() => new Set());
       E.forEach(([a, b], k) => { nb[a].add(b); nb[b].add(a); });
       const showLabel = new Set(nodes.map((d, i) => [d.n, i]).sort((a, b) => b[0] - a[0]).slice(0, 16).map((x) => x[1]));
       const circles = [], labels = [];
       nodes.forEach((d, i) => {
-        const col = d.major === "reliability" ? ACCENT : NEUTRAL;
-        const c = el("circle", { cx: P[i][0], cy: P[i][1], r: d.r, fill: col, stroke: "#fff", "stroke-width": 2, style: "cursor:pointer" }, ng);
+        const col = d.major === "reliability" ? T.ACCENT : T.NEUTRAL;
+        const c = el("circle", { cx: P[i][0], cy: P[i][1], r: d.r, fill: col, stroke: T.SURFACE, "stroke-width": 2, style: "cursor:pointer" }, ng);
         circles.push(c);
-        const t = el("text", { x: P[i][0], y: P[i][1] - d.r - 4, "text-anchor": "middle", "font-size": 12, fill: INK, "paint-order": "stroke", stroke: "#fff", "stroke-width": 3, visibility: showLabel.has(i) ? "visible" : "hidden" }, lg);
+        const t = el("text", { x: P[i][0], y: P[i][1] - d.r - 4, "text-anchor": "middle", "font-size": 12, fill: T.INK, "paint-order": "stroke", stroke: T.SURFACE, "stroke-width": 3, visibility: showLabel.has(i) ? "visible" : "hidden" }, lg);
         t.textContent = d.id;
         labels.push(t);
         c.addEventListener("mousemove", (ev) => {
@@ -399,9 +409,12 @@
   // ---------- 페이지 ----------
   async function render(api) {
     A = api;
-    tip = document.createElement("div");
-    tip.className = "viz-tip"; tip.hidden = true;
-    document.body.appendChild(tip);
+    T = THEMES[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.className = "viz-tip"; tip.hidden = true;
+      document.body.appendChild(tip);
+    }
     const V = await A.getJSON("data/viz.json");
     const covered = Object.values(V.coverage).filter((c) => c >= MIN_COVERAGE).length;
     A.app.innerHTML = `

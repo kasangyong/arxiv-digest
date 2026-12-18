@@ -6,7 +6,8 @@
   dist/*.html                    페이지 껍데기 (JS가 데이터를 불러와 그린다)
   dist/data/meta.json            분류표, 날짜 목록, 주간 통계, 다이제스트 목록
   dist/data/day/<dt>.json        그날 논문 전체 정보
-  dist/data/topic/<중분류>/<YYYY-MM>.json   목록용 요약 항목
+  dist/data/topic/<중분류>/<YYYY-MM>.json   목록용 요약 항목 (월간 보기, 분야 페이지)
+  dist/data/week/<YYYY-Www>.json  그 주 논문 목록용 요약 항목 (주간 보기)
   dist/data/digest/<week>.json   주간 다이제스트
   dist/pagefind/                 검색 인덱스
 """
@@ -20,7 +21,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 
 from pipeline import config, store
-from pipeline.digest import iso_week
+from pipeline.digest import iso_week, week_range
 from pipeline.taxonomy import MAJORS, MINORS, TAXONOMY_VERSION
 from sitegen.viz import KeywordIndex, build_viz
 
@@ -66,8 +67,9 @@ def full_item(r: dict) -> dict:
 
 
 def compact_item(r: dict) -> dict:
-    return {"i": r["base_id"], "d": r["dt"], "o": r["title"], "h": r["headline_ko"], "m": r["method_name"],
-            "t": r["topics"], "k": r["keywords"], "s": r["summary_ko"], "f": num_flag(r)}
+    return {"i": r["base_id"], "a": r["arxiv_id"], "d": r["dt"], "o": r["title"], "h": r["headline_ko"],
+            "m": r["method_name"], "t": r["topics"], "j": r["majors"], "k": r["keywords"],
+            "s": r["summary_ko"], "an": len(r.get("authors") or []), "f": num_flag(r)}
 
 
 def write_json(path: Path, obj):
@@ -78,9 +80,11 @@ def write_json(path: Path, obj):
 def build_data(records: list[dict], out: Path) -> dict:
     data = out / "data"
     by_day = defaultdict(list)
+    by_week = defaultdict(list)
     by_topic_month = defaultdict(list)
     for r in records:
         by_day[r["dt"]].append(r)
+        by_week[iso_week(r["dt"])].append(r)
         for t in r["topics"]:
             by_topic_month[(t, r["dt"][:7])].append(r)
 
@@ -88,6 +92,8 @@ def build_data(records: list[dict], out: Path) -> dict:
         write_json(data / "day" / f"{dt}.json", [full_item(r) for r in rs])
     for (t, mo), rs in by_topic_month.items():
         write_json(data / "topic" / t / f"{mo}.json", [compact_item(r) for r in rs])
+    for w, rs in by_week.items():
+        write_json(data / "week" / f"{w}.json", [compact_item(r) for r in rs])
 
     # 주간 통계 (대분류·중분류별 논문 수)
     weeks = sorted({iso_week(r["dt"]) for r in records})
@@ -122,6 +128,7 @@ def build_data(records: list[dict], out: Path) -> dict:
         "days": [{"d": d, "n": len(by_day[d])} for d in sorted(by_day, reverse=True)],
         "weeks": weeks,
         "week_total": [wk_total[w] for w in weeks],
+        "week_range": {w: [d.isoformat() for d in week_range(w)] for w in weeks},
         "week_major": {s: [wk_major[w].get(s, 0) for w in weeks] for s, _, _ in MAJORS},
         "week_minor": {m[0]: [wk_minor[w].get(m[0], 0) for w in weeks] for m in MINORS},
         "digests": digests,
