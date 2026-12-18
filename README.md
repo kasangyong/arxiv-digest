@@ -3,7 +3,34 @@
 arXiv AI 논문을 분야별(대분류 14 / 중분류 50)로 나누고 한국어로 정리하는 사이트입니다. 신뢰성·검증 분야를 대표 분야로 다룹니다.
 
 - 원본 데이터: [kasangyong/dataset](https://github.com/kasangyong/dataset) `data/curated/arxiv_papers` (읽기 전용)
+- 사이트: https://kasangyong.github.io/arxiv-digest/
 - 설계: [DESIGN.md](DESIGN.md) · 고도화 방향: [ROADMAP.md](ROADMAP.md)
+
+## 파이프라인
+
+![Paper Lens 파이프라인](docs/diagrams/pipeline-overview.svg)
+
+<details>
+<summary><b>enrich 단계 자세히</b> · 요약·분류와 검증, 재시도</summary>
+
+![enrich 흐름](docs/diagrams/enrich-flow.svg)
+
+</details>
+
+<details>
+<summary><b>데이터에서 화면까지</b> · 정적 JSON 조각과 화면의 대응</summary>
+
+![데이터에서 화면까지](docs/diagrams/data-to-site.svg)
+
+</details>
+
+그림 원본은 `docs/diagrams/*.drawio`라서 draw.io(웹·데스크톱)에서 바로 열어 고칠 수 있습니다. 고친 뒤 SVG 다시 뽑기:
+
+```bash
+draw.io -x -f svg -b 24 -o docs/diagrams/pipeline-overview.svg docs/diagrams/pipeline-overview.drawio
+```
+
+`scripts/make_diagrams.py`는 처음 그림을 만든 생성기입니다. 다시 실행하면 `.drawio`를 덮어쓰므로, draw.io에서 직접 고친 뒤에는 실행하지 마세요.
 
 ## 구조
 
@@ -22,6 +49,8 @@ data/enriched/   처리 결과 (dt=YYYY-MM-DD.jsonl) — Actions가 매일 커�
 data/digests/    주간 다이제스트
 sitegen/         정적 사이트 생성 (JSON 조각 + 바닐라 JS + Pagefind 검색)
 scripts/preview.py  로컬 미리보기 (5분마다 재빌드)
+scripts/make_diagrams.py  파이프라인 그림 생성기 (draw.io 원본)
+docs/diagrams/   파이프라인 그림 (.drawio 원본 + .svg)
 ```
 
 ## 로컬 실행
