@@ -23,6 +23,7 @@ from jinja2 import Environment, FileSystemLoader
 from pipeline import config, store
 from pipeline.digest import iso_week, week_range
 from pipeline.taxonomy import MAJORS, MINORS, TAXONOMY_VERSION
+from sitegen.terms import fix_record
 from sitegen.viz import KeywordIndex, build_viz
 
 HERE = Path(__file__).resolve().parent
@@ -176,8 +177,9 @@ def main():
 
     records = load_records()
     kwi = KeywordIndex(records)
-    for r in records:  # 키워드 표기 통일 (LLMs, large language models → LLM 등)
+    for r in records:  # 키워드 표기 통일 (LLMs, large language models → LLM 등), 어색한 음차 → 영어
         r["keywords"] = kwi.canon(r.get("keywords"))
+        fix_record(r)
     meta = build_data(records, out)
     write_json(out / "data" / "viz.json", build_viz(records, kwi, store.load_state().get("sources", {})))
     build_pages(out)

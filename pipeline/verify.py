@@ -23,16 +23,70 @@ def numbers_in(text: str) -> set[str]:
     return {_norm_num(m) for m in NUM_RE.findall(text or "")}
 
 
+# 초록은 "1.5M", "2.61 million", "ten"처럼 쓰고, 요약은 "150만", "261만", "10"처럼 쓴다.
+# 표기만 다른 같은 수를 잡아내기 위해 값(float)으로도 비교한다.
+EN_SCALE = {"k": 1e3, "thousand": 1e3, "m": 1e6, "mn": 1e6, "million": 1e6, "millions": 1e6,
+            "b": 1e9, "bn": 1e9, "billion": 1e9, "billions": 1e9, "t": 1e12, "trillion": 1e12}
+EN_SCALED_RE = re.compile(r"(\d+(?:[.,]\d+)*)\s*(k|K|M|B|T|bn|mn|thousand|millions?|billions?|trillion)\b")
+KO_SCALE = {"천": 1e3, "만": 1e4, "억": 1e8, "조": 1e12}
+KO_NUM_RE = re.compile(r"(\d+(?:[.,]\d+)*)\s*(천|만|억|조)?")
+WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+         "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+         "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
+         "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+         "hundred": 100, "thousand": 1000, "dozen": 12, "double": 2, "twice": 2, "triple": 3,
+         "twofold": 2, "threefold": 3, "fourfold": 4, "fivefold": 5, "tenfold": 10, "hundredfold": 100}
+WORD_RE = re.compile(r"\b(" + "|".join(sorted(WORDS, key=len, reverse=True)) + r")(?:[- ](one|two|three|four|five|six|seven|eight|nine))?\b", re.I)
+
+
+def _f(s: str) -> float | None:
+    try:
+        return float(_norm_num(s).replace(",", ""))
+    except ValueError:
+        return None
+
+
+def source_values(text: str) -> set[float]:
+    vals = set()
+    for m in NUM_RE.findall(text or ""):
+        v = _f(m)
+        if v is not None:
+            vals.add(v)
+            if v < 1:  # 0.42 ↔ 42%
+                vals.add(round(v * 100, 6))
+    for num, unit in EN_SCALED_RE.findall(text or ""):
+        v = _f(num)
+        if v is not None:
+            vals.add(v * EN_SCALE[unit.lower()])
+    for w, unit in WORD_RE.findall(text or ""):
+        v = WORDS[w.lower()] + (WORDS.get(unit.lower(), 0) if unit else 0)
+        vals.add(float(v))
+    return vals
+
+
+def _close(v: float, vals: set[float]) -> bool:
+    return any(abs(v - x) <= max(1e-9, abs(x) * 0.005) for x in vals)
+
+
 def unsupported_numbers(rec: dict, source_text: str) -> list[str]:
-    """생성문에 나왔지만 원문(제목+초록)에 없는 숫자 목록. 한 자리 정수는 무시."""
+    """생성문에 나왔지만 원문(제목+초록)에 없는 숫자 목록.
+
+    한 자리 정수는 무시("4개", "두 배"류 표기 차이). 단위 환산(150만 = 1.5M)과
+    영어 숫자 단어(ten = 10)는 같은 수로 본다.
+    """
     src_nums = numbers_in(source_text)
     flat_src = source_text.replace(",", "")
+    src_vals = source_values(source_text)
     bad = []
     for f in TEXT_FIELDS:
-        for n in numbers_in(rec.get(f, "")):
-            if n in src_nums or n.replace(",", "") in flat_src:
+        for num, unit in KO_NUM_RE.findall(rec.get(f, "") or ""):
+            n = _norm_num(num)
+            if not n or n in src_nums or n.replace(",", "") in flat_src:
                 continue
-            if re.fullmatch(r"\d", n):  # 0~9: "4개", "두 배"류 표기 차이 허용
+            if re.fullmatch(r"\d", n):
+                continue
+            v = _f(n)
+            if v is not None and (_close(v, src_vals) or (unit and _close(v * KO_SCALE[unit], src_vals))):
                 continue
             bad.append(n)
     return sorted(set(bad))

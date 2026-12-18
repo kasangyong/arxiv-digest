@@ -5,6 +5,7 @@
   python -m pipeline.run eval --models gemini-3.5-flash-lite gemini-3.8-flash
   python -m pipeline.run digest [--week 2026-W50]
   python -m pipeline.run status
+  python -m pipeline.run reverify     # 검증 규칙을 바꾼 뒤 저장된 논문의 수치·과장어 표시를 다시 계산
 """
 import argparse
 import json
@@ -67,6 +68,40 @@ def cmd_status(_args):
     print(f"처리 논문: {len(done)}  실패 대기: {len(failed)}")
 
 
+def cmd_reverify(_args):
+    """LLM을 부르지 않고, 저장된 결과의 소프트 이슈(numbers/hype)만 새 규칙으로 다시 계산한다."""
+    from . import fetch
+    from .verify import problems
+
+    sources = fetch.list_sources()
+    before = after = 0
+    for path in sorted(config.ENRICHED_DIR.glob("dt=*.jsonl")):
+        dt = path.stem.split("=", 1)[1]
+        if dt not in sources:
+            continue
+        raw = {store.base_id(p["arxiv_id"]): p for p in fetch.load_day(dt, sources[dt])}
+        rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        changed = False
+        for r in rows:
+            src = raw.get(r["base_id"])
+            if not src:
+                continue
+            old = r["meta"].get("issues", [])
+            keep = [x for x in old if not x.startswith(("numbers:", "hype:"))]
+            soft = [x for x in problems(r, src) if x.startswith(("numbers:", "hype:"))]
+            new = keep + soft
+            before += any(x.startswith("numbers:") for x in old)
+            after += any(x.startswith("numbers:") for x in new)
+            if new != old:
+                r["meta"]["issues"] = new
+                changed = True
+        if changed:
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+            tmp.replace(path)
+    print(json.dumps({"numbers_flagged_before": before, "numbers_flagged_after": after}))
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     ap = argparse.ArgumentParser(prog="pipeline")
@@ -91,6 +126,9 @@ def main():
     d.add_argument("--week")
     d.add_argument("--force", action="store_true")
     d.set_defaults(func=cmd_digest)
+
+    rv = sub.add_parser("reverify")
+    rv.set_defaults(func=cmd_reverify)
 
     s = sub.add_parser("status")
     s.set_defaults(func=cmd_status)
