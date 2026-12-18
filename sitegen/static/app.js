@@ -554,7 +554,14 @@
     return window.PaperLensViz.render(api);
   }
 
-  const PAGES = { home: pageFeed, day: pageFeed, category: pageCategory, paper: pagePaper, weekly: pageWeekly, search: pageSearch, about: pageAbout, insights: pageInsights };
+  function pageCompare() {
+    markNav("");
+    setTitle("목록 스타일 비교");
+    if (!window.PaperLensCompare) { app.innerHTML = `<p class="empty">비교 스크립트를 불러오지 못했습니다.</p>`; return; }
+    return window.PaperLensCompare.render({ app, META, MINOR, MAJOR, getJSON, esc, fmtDate, qs });
+  }
+
+  const PAGES = { compare: pageCompare, home: pageFeed, day: pageFeed, category: pageCategory, paper: pagePaper, weekly: pageWeekly, search: pageSearch, about: pageAbout, insights: pageInsights };
 
   getJSON("data/meta.json").then((meta) => {
     indexMeta(meta);

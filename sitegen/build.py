@@ -35,6 +35,7 @@ PAGES = {
     "insights.html": ("insights", "시각화"),
     "search.html": ("search", "검색"),
     "about.html": ("about", "소개"),
+    "compare.html": ("compare", "목록 스타일 비교"),  # 임시: 스타일을 고르면 지운다
 }
 MAX_AUTHORS = 8
 
