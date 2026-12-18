@@ -1,4 +1,4 @@
-/* Paper Lens — 피드형 레이아웃, 라이트/다크 테마
+/* AI 논문 일보 — 피드형 레이아웃, 라이트/다크 테마
  * 색 원칙: 강조색은 신뢰성·검증 하나. 대분류는 색이 아니라 이름(태그)으로 구분한다. */
 :root {
   color-scheme: light;
@@ -431,3 +431,5 @@ details[open] > summary .ft-m::before, details[open] > summary .ft-s::before { t
 .chip:hover { color: var(--text); }
 .chip.on, .chip.rel.on { background: none; color: var(--text); font-weight: 650; border-bottom-color: var(--text); }
 .chip .n { color: var(--faint); opacity: 1; }
+/* 제호: 명조 글자만 */
+.brand { font-family: var(--serif); font-weight: 700; font-size: 20px; letter-spacing: -0.03em; }

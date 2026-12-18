@@ -1,4 +1,4 @@
-# Paper Lens (arxiv-digest)
+# AI 논문 일보 (arxiv-digest)
 
 arXiv AI 논문을 분야별(대분류 14 / 중분류 50)로 나누고 한국어로 정리하는 사이트입니다. 신뢰성·검증 분야를 대표 분야로 다룹니다.
 
@@ -8,7 +8,7 @@ arXiv AI 논문을 분야별(대분류 14 / 중분류 50)로 나누고 한국어
 
 ## 파이프라인
 
-![Paper Lens 파이프라인](docs/diagrams/pipeline-overview.svg)
+![AI 논문 일보 파이프라인](docs/diagrams/pipeline-overview.svg)
 
 <details>
 <summary><b>enrich 단계 자세히</b> · 요약·분류와 검증, 재시도</summary>

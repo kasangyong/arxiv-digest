@@ -1,4 +1,4 @@
-/* Paper Lens — 정적 데이터(JSON 조각)를 불러와 페이지를 그린다. 프레임워크 없음.
+/* AI 논문 일보 — 정적 데이터(JSON 조각)를 불러와 페이지를 그린다. 프레임워크 없음.
  *
  * 피드(index.html, d.html): 일간 / 주간 / 월간 전환 + 날짜 이동 + 분야 필터 + 옆 패널
  * 분야(c.html): m 없으면 분야 개요, 있으면 분야별 목록
@@ -50,7 +50,7 @@
   const fmtDay = (d) => { const o = dateObj(d); return `${o.getUTCMonth() + 1}월 ${o.getUTCDate()}일 (${DOW[o.getUTCDay()]})`; };
   const fmtMonth = (mo) => { const [y, m] = mo.split("-"); return `${y}년 ${Number(m)}월`; };
   const fmtShort = (d) => { const o = dateObj(d); return `${o.getUTCMonth() + 1}.${o.getUTCDate()}`; };
-  const setTitle = (t) => { document.title = `${t} · Paper Lens`; };
+  const setTitle = (t) => { document.title = `${t} · AI 논문 일보`; };
   const qs = (obj) => Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
   const byDateDesc = (a, b) => (b.d > a.d ? 1 : b.d < a.d ? -1 : b.i > a.i ? 1 : b.i < a.i ? -1 : 0);
 
@@ -577,7 +577,7 @@
     setTitle("소개");
     app.innerHTML = `<div class="prose">
       <h1>소개</h1>
-      <p>Paper Lens는 arXiv에 매일 올라오는 AI·머신러닝 논문을 ${META.majors.length}개 대분류와 50개 중분류로 나누고, 한국어로 정리하는 사이트입니다. 특히 <b>신뢰성·검증</b> 분야(평가·벤치마크, 환각, 불확실성, 검증기, 형식 검증, 견고성, 해석가능성)를 대표 분야로 다룹니다.</p>
+      <p>AI 논문 일보는 arXiv에 매일 올라오는 AI·머신러닝 논문을 ${META.majors.length}개 대분류와 50개 중분류로 나누고, 한국어로 정리하는 사이트입니다. 특히 <b>신뢰성·검증</b> 분야(평가·벤치마크, 환각, 불확실성, 검증기, 형식 검증, 견고성, 해석가능성)를 대표 분야로 다룹니다.</p>
       <h2>어떻게 만들어지나</h2>
       <ol>
         <li>매일 수집된 arXiv 논문 메타데이터(제목·초록)를 읽습니다.</li>

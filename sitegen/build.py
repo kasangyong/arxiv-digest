@@ -32,7 +32,7 @@ from sitegen.viz import KeywordIndex, build_viz
 
 HERE = Path(__file__).resolve().parent
 PAGES = {
-    "index.html": ("home", "AI 논문 한국어 정리"),
+    "index.html": ("home", "arXiv 논문 한국어 정리"),
     "c.html": ("category", "분야별 논문"),
     "d.html": ("day", "날짜별 논문"),
     "p.html": ("paper", "논문"),
@@ -44,7 +44,7 @@ PAGES = {
 }
 MAX_AUTHORS = 8
 SITE_URL = os.environ.get("SITE_URL", "https://kasangyong.github.io/arxiv-digest/").rstrip("/") + "/"
-SITE_NAME = "Paper Lens"
+SITE_NAME = "AI 논문 일보"
 
 
 def num_flag(r: dict) -> bool:

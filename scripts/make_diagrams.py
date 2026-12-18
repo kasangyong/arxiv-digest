@@ -2,6 +2,7 @@
 
   python scripts/make_diagrams.py docs/diagrams
   draw.io -x -f svg -b 24 -o docs/diagrams/<이름>.svg docs/diagrams/<이름>.drawio
+"""
 
 import sys
 from html import escape
@@ -92,7 +93,7 @@ def title(d, x, y, w, main, sub):
 
 # ---------------------------------------------------------------- 1. 전체 구조
 d = D("pipeline-overview", 1500, 820)
-title(d, 40, 28, 1000, "Paper Lens 파이프라인", "원본 논문이 매일 한국어 정리 사이트가 되기까지")
+title(d, 40, 28, 1000, "AI 논문 일보 파이프라인", "원본 논문이 매일 한국어 정리 사이트가 되기까지")
 
 # 레인
 d.box(40, 110, 250, 560, "원본", lane(C["laneLine"], C["lane"]))
