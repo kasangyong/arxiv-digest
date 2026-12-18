@@ -1,0 +1,172 @@
+"""정적 사이트 빌드: data/enriched → dist/
+
+  python -m sitegen.build [--out dist] [--no-search]
+
+구조
+  dist/*.html                    페이지 껍데기 (JS가 데이터를 불러와 그린다)
+  dist/data/meta.json            분류표, 날짜 목록, 주간 통계, 다이제스트 목록
+  dist/data/day/<dt>.json        그날 논문 전체 정보
+  dist/data/topic/<중분류>/<YYYY-MM>.json   목록용 요약 항목
+  dist/data/digest/<week>.json   주간 다이제스트
+  dist/pagefind/                 검색 인덱스
+"""
+import argparse
+import asyncio
+import json
+import shutil
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader
+
+from pipeline import config, store
+from pipeline.digest import iso_week
+from pipeline.taxonomy import MAJORS, MINORS, TAXONOMY_VERSION
+
+HERE = Path(__file__).resolve().parent
+PAGES = {
+    "index.html": ("home", "AI 논문 한국어 정리"),
+    "c.html": ("category", "분야별 논문"),
+    "d.html": ("day", "날짜별 논문"),
+    "p.html": ("paper", "논문"),
+    "w.html": ("weekly", "주간 다이제스트"),
+    "search.html": ("search", "검색"),
+    "about.html": ("about", "소개"),
+}
+MAX_AUTHORS = 8
+
+
+def load_records() -> list[dict]:
+    """base_id 기준 중복 제거 (나중에 처리된 것 우선)."""
+    by_id: dict[str, dict] = {}
+    for r in store.iter_enriched():
+        prev = by_id.get(r["base_id"])
+        if prev is None or r["meta"]["processed_at"] >= prev["meta"]["processed_at"]:
+            by_id[r["base_id"]] = r
+    return sorted(by_id.values(), key=lambda r: (r["dt"], r.get("published") or ""), reverse=True)
+
+
+def full_item(r: dict) -> dict:
+    authors = r.get("authors") or []
+    return {
+        "i": r["base_id"], "a": r["arxiv_id"], "d": r["dt"], "p": (r.get("published") or "")[:10],
+        "o": r["title"], "au": authors[:MAX_AUTHORS], "an": len(authors),
+        "cat": r.get("primary_category"), "pdf": r.get("pdf_url"),
+        "h": r["headline_ko"], "m": r["method_name"], "t": r["topics"], "j": r["majors"],
+        "k": r["keywords"], "s": r["summary_ko"], "pl": r["plain_ko"], "w": r["why_ko"],
+        "pr": r["practical_ko"], "rt": r.get("rel_target_ko", ""), "rm": r.get("rel_method_ko", ""),
+        "rl": r.get("rel_limit_ko", ""), "f": bool(r["meta"].get("issues")),
+    }
+
+
+def compact_item(r: dict) -> dict:
+    return {"i": r["base_id"], "d": r["dt"], "o": r["title"], "h": r["headline_ko"], "m": r["method_name"],
+            "t": r["topics"], "k": r["keywords"], "s": r["summary_ko"], "f": bool(r["meta"].get("issues"))}
+
+
+def write_json(path: Path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def build_data(records: list[dict], out: Path) -> dict:
+    data = out / "data"
+    by_day = defaultdict(list)
+    by_topic_month = defaultdict(list)
+    for r in records:
+        by_day[r["dt"]].append(r)
+        for t in r["topics"]:
+            by_topic_month[(t, r["dt"][:7])].append(r)
+
+    for dt, rs in by_day.items():
+        write_json(data / "day" / f"{dt}.json", [full_item(r) for r in rs])
+    for (t, mo), rs in by_topic_month.items():
+        write_json(data / "topic" / t / f"{mo}.json", [compact_item(r) for r in rs])
+
+    # 주간 통계 (대분류·중분류별 논문 수)
+    weeks = sorted({iso_week(r["dt"]) for r in records})
+    wk_major = defaultdict(Counter)
+    wk_minor = defaultdict(Counter)
+    wk_total = Counter()
+    for r in records:
+        w = iso_week(r["dt"])
+        wk_total[w] += 1
+        wk_major[w].update(r["majors"])
+        wk_minor[w].update(r["topics"])
+
+    topic_months = defaultdict(list)
+    for t, mo in by_topic_month:
+        topic_months[t].append(mo)
+
+    digests = []
+    for p in sorted(config.DIGEST_DIR.glob("*.json"), reverse=True):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        write_json(data / "digest" / p.name, d)
+        digests.append({"week": d["week"], "title": d["title"], "start": d["start"], "end": d["end"],
+                        "intro": d["intro"]})
+
+    meta = {
+        "generated_at": store.now_iso(),
+        "taxonomy_version": TAXONOMY_VERSION,
+        "total": len(records),
+        "majors": [{"slug": s, "name": n, "desc": d,
+                    "minors": [{"slug": m[0], "name": m[2]} for m in MINORS if m[1] == s]}
+                   for s, n, d in MAJORS],
+        "minor_months": {t: sorted(v, reverse=True) for t, v in topic_months.items()},
+        "days": [{"d": d, "n": len(by_day[d])} for d in sorted(by_day, reverse=True)],
+        "weeks": weeks,
+        "week_total": [wk_total[w] for w in weeks],
+        "week_major": {s: [wk_major[w].get(s, 0) for w in weeks] for s, _, _ in MAJORS},
+        "week_minor": {m[0]: [wk_minor[w].get(m[0], 0) for w in weeks] for m in MINORS},
+        "digests": digests,
+    }
+    write_json(data / "meta.json", meta)
+    return meta
+
+
+async def build_search(records: list[dict], out: Path):
+    from pagefind.index import IndexConfig, PagefindIndex
+
+    cfg = IndexConfig(output_path=str(out / "pagefind"), force_language="ko")
+    async with PagefindIndex(config=cfg) as index:
+        for r in records:
+            content = " ".join([r["headline_ko"], r["summary_ko"], r["plain_ko"], r["why_ko"],
+                                r["title"], r["method_name"], " ".join(r["keywords"])])
+            await index.add_custom_record(
+                url=f"p.html?id={r['base_id']}&d={r['dt']}",
+                content=content,
+                language="ko",
+                meta={"title": r["headline_ko"], "image": "", "original": r["title"], "date": r["dt"]},
+                filters={"분야": [m for m in r["majors"]]},
+            )
+
+
+def build_pages(out: Path):
+    env = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=True)
+    tpl = env.get_template("page.html")
+    for name, (page, title) in PAGES.items():
+        (out / name).write_text(tpl.render(page=page, title=title), encoding="utf-8")
+    shutil.copytree(HERE / "static", out / "static", dirs_exist_ok=True)
+    (out / ".nojekyll").write_text("")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(config.ROOT / "dist"))
+    ap.add_argument("--no-search", action="store_true")
+    args = ap.parse_args()
+    out = Path(args.out)
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+
+    records = load_records()
+    meta = build_data(records, out)
+    build_pages(out)
+    if not args.no_search:
+        asyncio.run(build_search(records, out))
+    print(f"built {out}: {meta['total']} papers, {len(meta['days'])} days, {len(meta['digests'])} digests")
+
+
+if __name__ == "__main__":
+    main()

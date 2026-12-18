@@ -1,0 +1,103 @@
+"""CLI.
+
+  python -m pipeline.run enrich [--max-requests N] [--dt 2026-12-15 ...]
+  python -m pipeline.run polish [--max-requests N]
+  python -m pipeline.run eval --models gemini-3.5-flash-lite gemini-3.8-flash
+  python -m pipeline.run digest [--week 2026-W50]
+  python -m pipeline.run status
+"""
+import argparse
+import json
+import logging
+import sys
+
+from . import config, store
+
+
+def _client(model: str):
+    from .llm.gemini import GeminiClient
+
+    return GeminiClient(config.GEMINI_API_KEY, model, rpm=config.RPM, temperature=config.TEMPERATURE)
+
+
+def cmd_enrich(args):
+    from . import enrich, fetch
+
+    sources = fetch.list_sources()
+    only = args.dt or None
+    if only:
+        missing = [d for d in only if d not in sources]
+        if missing:
+            sys.exit(f"원본에 없는 날짜: {missing}")
+    stats = enrich.run(_client(args.model or config.MODEL), sources, fetch.load_day,
+                       args.max_requests, only)
+    print(json.dumps(stats, ensure_ascii=False))
+
+
+def cmd_polish(args):
+    from . import polish
+
+    stats = polish.run(_client(config.HEADLINE_MODEL), args.max_requests)
+    print(json.dumps(stats, ensure_ascii=False))
+
+
+def cmd_eval(args):
+    from .eval import evaluate
+
+    for m in args.models:
+        evaluate(_client(m), limit=args.limit)
+
+
+def cmd_digest(args):
+    from .digest import make_digest
+
+    make_digest(_client(config.DIGEST_MODEL), week=args.week, force=args.force)
+
+
+def cmd_status(_args):
+    from . import fetch
+
+    sources = fetch.list_sources()
+    state = store.load_state()["sources"]
+    done = store.processed_index()
+    failed = store.load_failed()
+    complete = sum(1 for d, m in sources.items() if state.get(d, {}).get("sha") == m["sha"]
+                   and state[d].get("complete"))
+    print(f"원본 일수: {len(sources)}  완료 일수: {complete}")
+    print(f"처리 논문: {len(done)}  실패 대기: {len(failed)}")
+
+
+def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    ap = argparse.ArgumentParser(prog="pipeline")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("enrich")
+    a.add_argument("--max-requests", type=int, default=config.MAX_REQUESTS_PER_RUN)
+    a.add_argument("--dt", nargs="*")
+    a.add_argument("--model")
+    a.set_defaults(func=cmd_enrich)
+
+    pl = sub.add_parser("polish")
+    pl.add_argument("--max-requests", type=int, default=config.HEADLINE_MAX_REQUESTS)
+    pl.set_defaults(func=cmd_polish)
+
+    e = sub.add_parser("eval")
+    e.add_argument("--models", nargs="+", default=[config.MODEL])
+    e.add_argument("--limit", type=int, default=0)
+    e.set_defaults(func=cmd_eval)
+
+    d = sub.add_parser("digest")
+    d.add_argument("--week")
+    d.add_argument("--force", action="store_true")
+    d.set_defaults(func=cmd_digest)
+
+    s = sub.add_parser("status")
+    s.set_defaults(func=cmd_status)
+
+    args = ap.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

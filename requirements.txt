@@ -1,0 +1,4 @@
+requests>=2.31
+jinja2>=3.1
+pagefind[bin]>=1.4
+python-dotenv>=1.0

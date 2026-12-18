@@ -1,0 +1,91 @@
+name: daily
+
+# 매일: 새 논문 정리(+남은 과거분 백필) → 헤드라인 다듬기 → (월요일) 주간 다이제스트 → 커밋 → 사이트 배포
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 00:30 UTC (원본 수집 약 23:00 UTC 이후)
+  workflow_dispatch:
+    inputs:
+      max_requests:
+        description: "enrich 요청 상한 (Flash-Lite)"
+        default: "450"
+      headline_requests:
+        description: "헤드라인 다듬기 요청 상한 (Flash)"
+        default: "18"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Enrich (Flash-Lite)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m pipeline.run enrich --max-requests "${{ github.event.inputs.max_requests || '450' }}"
+
+      - name: Polish headlines (Flash)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m pipeline.run polish --max-requests "${{ github.event.inputs.headline_requests || '18' }}"
+
+      - name: Weekly digest (Mondays, or manual run)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -m pipeline.run digest || echo "digest skipped"
+          fi
+
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "data: daily update $(date -u +%Y-%m-%d)"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Status
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m pipeline.run status
+
+      - name: Build site
+        run: python -m sitegen.build --out dist
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: process
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
