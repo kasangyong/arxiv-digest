@@ -2,6 +2,7 @@
 import logging
 
 from . import config, store
+from .links import extract_links
 from .llm import LLMClient, LLMError, QuotaExhausted
 from .prompt import OUTPUT_FIELDS, response_schema, system_prompt, user_prompt
 from .taxonomy import TAXONOMY_VERSION, majors_of
@@ -44,6 +45,7 @@ def build_record(src: dict, gen: dict, model: str, issues: list[str]) -> dict:
     for k in SOURCE_FIELDS:
         rec[k] = src.get(k)
     rec.update(gen)
+    rec.update(extract_links(src["abstract"]))
     rec["majors"] = majors_of(gen["topics"])
     rec["meta"] = {
         "model": model,

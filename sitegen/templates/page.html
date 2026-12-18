@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }} · Paper Lens</title>
 <meta name="description" content="arXiv AI 논문을 분야별로 분류하고 한국어로 정리합니다. 신뢰성·검증 분야를 중심으로 매일 갱신됩니다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Paper Lens">
+<meta property="og:title" content="{{ title }} · Paper Lens">
+<meta property="og:description" content="매일 올라오는 arXiv AI 논문을 분야별로 나누고 한국어로 정리합니다. 신뢰성·검증 분야 중심.">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/atom+xml" title="Paper Lens · 새 논문" href="{{ site_url }}feed.xml">
+<link rel="alternate" type="application/atom+xml" title="Paper Lens · 신뢰성·검증" href="{{ site_url }}feeds/reliability.xml">
 <script>
   // 화면이 그려지기 전에 테마를 정한다 (저장된 선택 > 시스템 설정)
   (function () {
@@ -29,6 +38,7 @@
       <a href="c.html" data-nav="category">분야</a>
       <a href="insights.html" data-nav="insights">시각화</a>
       <a href="w.html" data-nav="weekly">주간 다이제스트</a>
+      <a href="saved.html" data-nav="saved">저장함</a>
       <a href="about.html" data-nav="about">소개</a>
     </nav>
     <form class="top-search" action="search.html" method="get" role="search">
@@ -43,6 +53,7 @@
 <footer class="foot">
   <div class="wrap">
     <p>요약·해설·분류는 AI(Gemini)가 초록만 보고 생성했습니다. 정확한 내용은 반드시 arXiv 원문을 확인하세요.</p>
+    <p>구독(RSS/Atom): <a href="feed.xml">새 논문 전체</a> · <a href="feeds/reliability.xml">신뢰성·검증</a> · <a href="about.html#feeds">분야별 피드</a></p>
     <p>원본 메타데이터: arXiv · 데이터 수집: <a href="https://github.com/kasangyong/dataset">kasangyong/dataset</a> · 코드: <a href="https://github.com/kasangyong/arxiv-digest">kasangyong/arxiv-digest</a></p>
   </div>
 </footer>

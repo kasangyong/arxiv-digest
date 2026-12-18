@@ -98,7 +98,26 @@
   const paperURL = (it) => `p.html?${qs({ id: it.i, d: it.d })}`;
   const arxivId = (it) => it.a || it.i;
 
+  // ---------- 저장함 (이 브라우저에만 저장) ----------
+  const SAVE_KEY = "pl_saved";
+  const SAVE_FIELDS = ["i", "a", "d", "o", "h", "m", "t", "j", "k", "s", "an", "f", "c"];
+  function loadSaved() {
+    try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "{}"); } catch (e) { return {}; }
+  }
+  function storeSaved(obj) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(obj)); return true; } catch (e) { return false; }
+  }
+  const isSaved = (id) => Object.prototype.hasOwnProperty.call(loadSaved(), id);
+  const SEEN = new Map(); // 화면에 그린 항목 (저장할 때 쓴다)
+  const saveBtn = (it) => {
+    const on = isSaved(it.i);
+    return `<button type="button" class="save${on ? " on" : ""}" aria-pressed="${on}" title="${on ? "저장함에서 빼기" : "저장함에 넣기"}">${on ? "저장됨" : "저장"}</button>`;
+  };
+  const safeURL = (u) => (/^https?:\/\//.test(u || "") ? u : "");
+
   function cardHTML(it, { showDate = true } = {}) {
+    SEEN.set(it.i, it);
+    const code = safeURL(it.c);
     return `<article class="card${isRel(it) ? " rel" : ""}" data-id="${esc(it.i)}" data-d="${esc(it.d)}">
       <div class="card-tags">${tagsHTML(it.t)}${showDate ? `<span class="date">${fmtDate(it.d)}</span>` : ""}</div>
       <h3 class="headline"><a href="${paperURL(it)}">${esc(it.h)}</a></h3>
@@ -109,7 +128,9 @@
         <button type="button" class="expand" aria-expanded="false">자세히 ▾</button>
         <a href="https://arxiv.org/abs/${esc(arxivId(it))}" target="_blank" rel="noopener">arXiv ↗</a>
         <a href="https://arxiv.org/pdf/${esc(arxivId(it))}" target="_blank" rel="noopener">PDF ↗</a>
+        ${code ? `<a class="code" href="${esc(code)}" target="_blank" rel="noopener" title="초록에 적힌 코드 저장소">코드 ↗</a>` : ""}
         ${it.an ? `<span>저자 ${it.an}명</span>` : ""}
+        ${saveBtn(it)}
         <span class="spacer"></span>
         ${it.f ? `<span class="flag" title="요약에 초록에서 확인되지 않은 수치가 있을 수 있습니다">수치 확인 필요</span>` : ""}
       </div>
@@ -136,6 +157,25 @@
   }
 
   app.addEventListener("click", async (e) => {
+    const sv = e.target.closest("button.save");
+    if (sv) {
+      const id = sv.closest("[data-id]").dataset.id;
+      const saved = loadSaved();
+      if (saved[id]) delete saved[id];
+      else {
+        const it = SEEN.get(id);
+        if (!it) return;
+        saved[id] = Object.fromEntries(SAVE_FIELDS.filter((k) => it[k] !== undefined).map((k) => [k, it[k]]));
+        saved[id].at = Date.now();
+      }
+      if (!storeSaved(saved)) { sv.textContent = "저장 실패"; return; }
+      const on = !!saved[id];
+      document.querySelectorAll(`[data-id="${CSS.escape(id)}"] button.save`).forEach((b) => {
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "저장됨" : "저장";
+        b.title = on ? "저장함에서 빼기" : "저장함에 넣기";
+      });
+      return;
+    }
     const btn = e.target.closest("button.expand");
     if (!btn) return;
     const card = btn.closest(".card");
@@ -236,9 +276,10 @@
     markNav("feed");
     const v = ["day", "week", "month"].includes(Q.get("v")) ? Q.get("v") : "day";
     const sort = Q.get("s") === "new" ? "new" : "field";
+    const codeOnly = Q.get("code") === "1";
     if (!META.days.length) { app.innerHTML = `<p class="empty">아직 정리된 논문이 없습니다.</p>`; return; }
 
-    const link = (o) => `./?${qs({ v, d: Q.get("d"), w: Q.get("w"), mo: Q.get("mo"), m: Q.get("m"), s: sort === "new" ? "new" : "", ...o })}`;
+    const link = (o) => `./?${qs({ v, d: Q.get("d"), w: Q.get("w"), mo: Q.get("mo"), m: Q.get("m"), s: sort === "new" ? "new" : "", code: codeOnly ? "1" : "", ...o })}`;
     const seg = `<nav class="seg" aria-label="기간">
       <a class="${v === "day" ? "on" : ""}" href="./?v=day">일간</a>
       <a class="${v === "week" ? "on" : ""}" href="./?v=week">주간</a>
@@ -278,7 +319,9 @@
     const counts = {};
     for (const it of items) for (const j of it.j) counts[j] = (counts[j] || 0) + 1;
     const mj = MAJOR[Q.get("m")] && counts[Q.get("m")] ? Q.get("m") : "";
-    const list = mj ? items.filter((it) => it.j.includes(mj)) : items.slice();
+    const nCode = items.filter((it) => safeURL(it.c)).length;
+    let list = mj ? items.filter((it) => it.j.includes(mj)) : items.slice();
+    if (codeOnly) list = list.filter((it) => safeURL(it.c));
     const grouped = sort === "field" && !mj;
     if (sort === "new") list.sort(byDateDesc);
     else list.sort((a, b) => (MAJOR_ORDER[a.j[0]] ?? 999) - (MAJOR_ORDER[b.j[0]] ?? 999) || byDateDesc(a, b));
@@ -299,6 +342,7 @@
             <div class="sort" role="group" aria-label="정렬">
               <button type="button" class="${sort === "field" ? "on" : ""}" data-s="">분야순</button>
               <button type="button" class="${sort === "new" ? "on" : ""}" data-s="new">최신순</button>
+              <a class="code-toggle${codeOnly ? " on" : ""}" href="${link({ code: codeOnly ? "" : "1" })}" title="초록에 코드 저장소 링크가 있는 논문만">코드 공개 ${nCode}</a>
             </div>
           </div>
           <div id="list"></div>
@@ -449,7 +493,8 @@
     setTitle(p.h);
     const more = p.an > p.au.length ? ` 외 ${p.an - p.au.length}명` : "";
     const first = MINOR[p.t[0]] || MINOR.other;
-    app.innerHTML = `<article class="paper">
+    SEEN.set(p.i, p);
+    app.innerHTML = `<article class="paper" data-id="${esc(p.i)}">
       <div class="crumbs"><a href="c.html?m=${first.major}">${esc((MAJOR[first.major] || MAJOR.other).name)}</a> › <a href="c.html?${qs({ m: first.major, s: p.t[0] })}">${esc(first.name)}</a> · <a href="./?v=day&d=${p.d}">${fmtDate(p.d)} 수집</a></div>
       <h1>${esc(p.h)}</h1>
       <div class="orig">${p.m ? `<span class="method">${esc(p.m)}</span>` : ""}${esc(p.o)}</div>
@@ -463,7 +508,10 @@
       <div class="links">
         <a class="btn" href="https://arxiv.org/abs/${esc(p.a)}" target="_blank" rel="noopener">arXiv 원문 ↗</a>
         ${p.pdf ? `<a class="btn" href="${esc(p.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ""}
+        ${safeURL(p.c) ? `<a class="btn" href="${esc(p.c)}" target="_blank" rel="noopener">코드 ↗</a>` : ""}
+        ${safeURL(p.pg) ? `<a class="btn" href="${esc(p.pg)}" target="_blank" rel="noopener">프로젝트 페이지 ↗</a>` : ""}
         <a class="btn" href="./?v=day&d=${p.d}">같은 날 논문</a>
+        <span class="btn-save">${saveBtn(p)}</span>
       </div>
       <section class="related" id="related"></section>
     </article>`;
@@ -537,12 +585,40 @@
         <li>요약에 나온 숫자가 초록에 실제로 있는지 자동으로 대조합니다. 확인되지 않으면 <span class="flag">수치 확인 필요</span> 표시가 붙습니다.</li>
         <li>"실무 포인트"는 초록에 없는 AI의 해석이므로 <span class="flag">AI 해석</span>으로 구분합니다.</li>
       </ol>
+      <h2 id="feeds">구독 (RSS / Atom)</h2>
+      <p>피드 리더(Feedly, Inoreader, Slack RSS 앱 등)에 주소를 넣으면 새 논문을 받아볼 수 있습니다.</p>
+      <ul>
+        <li><a href="feed.xml">새 논문 전체</a> (최신 100편)</li>
+        ${META.majors.map((m) => `<li><a href="feeds/${m.slug}.xml">${esc(m.name)}</a></li>`).join("")}
+      </ul>
       <h2>순서에 대해</h2>
       <p>추천수 같은 인기 신호가 없기 때문에 목록은 인기순이 아닙니다. 기본은 분야순(신뢰성·검증 먼저)이고, 최신순으로 바꿀 수 있습니다.</p>
       <h2>주의</h2>
       <p>모든 정리는 초록만 보고 자동 생성되므로 틀릴 수 있습니다. 인용하거나 의사결정에 쓰기 전에 반드시 arXiv 원문을 확인하세요.</p>
       <p style="color:var(--faint);font-size:14px">분류 체계 버전 ${esc(META.taxonomy_version)} · 마지막 갱신 ${esc(META.generated_at.replace("T", " ").replace("Z", " UTC"))}</p>
     </div>`;
+  }
+
+  function pageSaved() {
+    markNav("saved");
+    setTitle("저장함");
+    const items = Object.values(loadSaved()).sort((a, b) => (b.at || 0) - (a.at || 0));
+    app.innerHTML = `<h1>저장함 <span class="muted" style="font-size:16px">${items.length}편</span></h1>
+      <p class="lead">카드의 "저장"을 누른 논문이 모입니다. 이 브라우저에만 저장되고, 서버로 보내지 않습니다.</p>
+      ${items.length ? `<div class="toolbar"><button type="button" class="btn" id="export">목록 내보내기 (Markdown)</button><button type="button" class="btn" id="clear">모두 비우기</button></div>` : ""}
+      <div id="list"></div>`;
+    mountList(document.getElementById("list"), items, { emptyText: "아직 저장한 논문이 없습니다." });
+    const ex = document.getElementById("export");
+    if (ex) ex.addEventListener("click", () => {
+      const md = items.map((it) => `- [${it.h}](https://arxiv.org/abs/${arxivId(it)}) — ${it.o}`).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([md + "\n"], { type: "text/markdown" }));
+      a.download = "paper-lens-saved.md"; a.click();
+    });
+    const cl = document.getElementById("clear");
+    if (cl) cl.addEventListener("click", () => {
+      if (confirm("저장한 논문을 모두 지울까요?")) { storeSaved({}); pageSaved(); }
+    });
   }
 
   function pageInsights() {
@@ -561,7 +637,7 @@
     return window.PaperLensCompare.render({ app, META, MINOR, MAJOR, getJSON, esc, fmtDate, qs });
   }
 
-  const PAGES = { compare: pageCompare, home: pageFeed, day: pageFeed, category: pageCategory, paper: pagePaper, weekly: pageWeekly, search: pageSearch, about: pageAbout, insights: pageInsights };
+  const PAGES = { saved: pageSaved, compare: pageCompare, home: pageFeed, day: pageFeed, category: pageCategory, paper: pagePaper, weekly: pageWeekly, search: pageSearch, about: pageAbout, insights: pageInsights };
 
   getJSON("data/meta.json").then((meta) => {
     indexMeta(meta);

@@ -10,13 +10,17 @@
   dist/data/week/<YYYY-Www>.json  그 주 논문 목록용 요약 항목 (주간 보기)
   dist/data/digest/<week>.json   주간 다이제스트
   dist/pagefind/                 검색 인덱스
+  dist/feed.xml, dist/feeds/<대분류>.xml   Atom 피드 (최신 100편 / 분야별 50편)
 """
 import argparse
 import asyncio
 import json
+import os
 import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
+
+from xml.sax.saxutils import escape as xml_escape
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -35,10 +39,13 @@ PAGES = {
     "w.html": ("weekly", "주간 다이제스트"),
     "insights.html": ("insights", "시각화"),
     "search.html": ("search", "검색"),
+    "saved.html": ("saved", "저장함"),
     "about.html": ("about", "소개"),
     "compare.html": ("compare", "목록 스타일 비교"),  # 임시: 스타일을 고르면 지운다
 }
 MAX_AUTHORS = 8
+SITE_URL = os.environ.get("SITE_URL", "https://kasangyong.github.io/arxiv-digest/").rstrip("/") + "/"
+SITE_NAME = "Paper Lens"
 
 
 def num_flag(r: dict) -> bool:
@@ -65,13 +72,15 @@ def full_item(r: dict) -> dict:
         "k": r["keywords"], "s": r["summary_ko"], "pl": r["plain_ko"], "w": r["why_ko"],
         "pr": r["practical_ko"], "rt": r.get("rel_target_ko", ""), "rm": r.get("rel_method_ko", ""),
         "rl": r.get("rel_limit_ko", ""), "f": num_flag(r),
+        "c": r.get("code_url", ""), "pg": r.get("page_url", ""),
     }
 
 
 def compact_item(r: dict) -> dict:
     return {"i": r["base_id"], "a": r["arxiv_id"], "d": r["dt"], "o": r["title"], "h": r["headline_ko"],
             "m": r["method_name"], "t": r["topics"], "j": r["majors"], "k": r["keywords"],
-            "s": r["summary_ko"], "an": len(r.get("authors") or []), "f": num_flag(r)}
+            "s": r["summary_ko"], "an": len(r.get("authors") or []), "f": num_flag(r),
+            "c": r.get("code_url", "")}
 
 
 def write_json(path: Path, obj):
@@ -156,11 +165,41 @@ async def build_search(records: list[dict], out: Path):
             )
 
 
+def _atom(title: str, self_path: str, html_path: str, records: list[dict]) -> str:
+    def entry(r):
+        url = f"{SITE_URL}p.html?id={r['base_id']}&amp;d={r['dt']}"
+        cats = "".join(f'<category term="{xml_escape(t)}"/>' for t in r["topics"])
+        body = r["summary_ko"] + "\n\n" + r["title"]
+        when = (r["meta"].get("processed_at") or r["dt"] + "T00:00:00Z")
+        return (f"<entry><id>{SITE_URL}p/{r['base_id']}</id><title>{xml_escape(r['headline_ko'])}</title>"
+                f'<link href="{url}"/><link rel="related" href="https://arxiv.org/abs/{r["arxiv_id"]}"/>'
+                f"<updated>{when}</updated><published>{r['dt']}T00:00:00Z</published>{cats}"
+                f"<summary>{xml_escape(body)}</summary></entry>")
+    updated = max((r["meta"].get("processed_at") or "") for r in records) if records else store.now_iso()
+    return ('<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom">'
+            f"<title>{xml_escape(title)}</title><id>{SITE_URL}{self_path}</id>"
+            f'<link rel="self" href="{SITE_URL}{self_path}"/><link href="{SITE_URL}{html_path}"/>'
+            f"<updated>{updated}</updated><author><name>{SITE_NAME}</name></author>"
+            + "".join(entry(r) for r in records) + "</feed>\n")
+
+
+def build_feeds(records: list[dict], out: Path):
+    """Atom 피드. records는 최신순."""
+    (out / "feed.xml").write_text(_atom(f"{SITE_NAME} · 새 논문", "feed.xml", "", records[:100]), encoding="utf-8")
+    (out / "feeds").mkdir(exist_ok=True)
+    for slug, name, _ in MAJORS:
+        rs = [r for r in records if slug in r["majors"]][:50]
+        (out / "feeds" / f"{slug}.xml").write_text(
+            _atom(f"{SITE_NAME} · {name}", f"feeds/{slug}.xml", f"c.html?m={slug}", rs), encoding="utf-8")
+
+
 def build_pages(out: Path):
     env = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=True)
     tpl = env.get_template("page.html")
     for name, (page, title) in PAGES.items():
-        (out / name).write_text(tpl.render(page=page, title=title), encoding="utf-8")
+        html = tpl.render(page=page, title=title, site_url=SITE_URL, url=SITE_URL + ("" if name == "index.html" else name),
+                          majors=[(s, n) for s, n, _ in MAJORS])
+        (out / name).write_text(html, encoding="utf-8")
     shutil.copytree(HERE / "static", out / "static", dirs_exist_ok=True)
     (out / ".nojekyll").write_text("")
 
@@ -183,6 +222,7 @@ def main():
     meta = build_data(records, out)
     write_json(out / "data" / "viz.json", build_viz(records, kwi, store.load_state().get("sources", {})))
     build_pages(out)
+    build_feeds(records, out)
     if not args.no_search:
         asyncio.run(build_search(records, out))
     print(f"built {out}: {meta['total']} papers, {len(meta['days'])} days, {len(meta['digests'])} digests")

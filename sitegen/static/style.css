@@ -374,3 +374,13 @@ table.rise a:hover { text-decoration: underline; }
 .mg-sum { font-size: 13.5px; color: var(--muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .cmp-side .mg-grid { grid-template-columns: 1fr; }
 .cmp-side .mg-lead-head { font-size: 21px; }
+
+/* 저장 · 코드 */
+.card-foot button.save { margin-left: 2px; }
+.card-foot button.save.on { color: var(--accent); font-weight: 650; }
+.card-foot a.code { color: var(--text-2); }
+.btn-save button.save { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.btn-save button.save.on { color: var(--accent); border-color: var(--accent-line); }
+.code-toggle { font-size: 13.5px; color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+.code-toggle:hover { color: var(--text); }
+.code-toggle.on { color: var(--text); font-weight: 650; background: var(--surface-2); }

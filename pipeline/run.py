@@ -5,7 +5,7 @@
   python -m pipeline.run eval --models gemini-3.5-flash-lite gemini-3.8-flash
   python -m pipeline.run digest [--week 2026-W50]
   python -m pipeline.run status
-  python -m pipeline.run reverify     # 검증 규칙을 바꾼 뒤 저장된 논문의 수치·과장어 표시를 다시 계산
+  python -m pipeline.run reverify     # 규칙을 바꾼 뒤 저장된 논문의 수치·과장어 표시, 링크를 다시 계산 (LLM 호출 없음)
 """
 import argparse
 import json
@@ -69,8 +69,9 @@ def cmd_status(_args):
 
 
 def cmd_reverify(_args):
-    """LLM을 부르지 않고, 저장된 결과의 소프트 이슈(numbers/hype)만 새 규칙으로 다시 계산한다."""
+    """LLM을 부르지 않고 규칙으로 정하는 값만 다시 계산한다: 소프트 이슈(numbers/hype), 초록 속 링크."""
     from . import fetch
+    from .links import extract_links
     from .verify import problems
 
     sources = fetch.list_sources()
@@ -90,6 +91,10 @@ def cmd_reverify(_args):
             keep = [x for x in old if not x.startswith(("numbers:", "hype:"))]
             soft = [x for x in problems(r, src) if x.startswith(("numbers:", "hype:"))]
             new = keep + soft
+            links = extract_links(src["abstract"])
+            if any(r.get(k, "") != v for k, v in links.items()):
+                r.update(links)
+                changed = True
             before += any(x.startswith("numbers:") for x in old)
             after += any(x.startswith("numbers:") for x in new)
             if new != old:
