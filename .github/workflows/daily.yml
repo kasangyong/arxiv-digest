@@ -27,9 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -76,7 +76,7 @@ jobs:
       - name: Build site
         run: python -m sitegen.build --out dist
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -88,4 +88,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+
+  # 실패하면 저장소에 이슈를 연다 (이미 열려 있으면 댓글만 단다)
+  notify-failure:
+    needs: [process, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="daily 실행 실패"
+          num=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
+          body="$(date -u +%Y-%m-%d) 실행이 실패했습니다: $RUN_URL"
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body
+
+          로그를 확인하고 원인을 고친 뒤 이슈를 닫아 주세요. 데이터는 다음 실행에서 이어서 처리됩니다."
+          fi

@@ -205,13 +205,13 @@
     root.querySelectorAll(".sm").forEach((box) => {
       const p = panels[+box.dataset.idx];
       const color = p.m.slug === "reliability" ? T.ACCENT : T.INK2;
-      const max = Math.max(...p.share, 0.01), min = 0;
+      const top = Math.max(...p.share, 0.01), max = top * 1.25, min = 0; // 위쪽 여유: 최댓값 라벨이 선과 겹치지 않게
       const x = (j) => PADL + (j * (W - PADL - PADR)) / (ew.length - 1);
       const y = (v) => PADT + (1 - (v - min) / (max - min)) * (H - PADT - PADB);
       const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `${p.m.name} 주별 비중` }, box.querySelector(".sm-plot"));
       el("line", { x1: PADL, x2: W - PADR, y1: y(0), y2: y(0), stroke: T.AXIS, "stroke-width": 1 }, svg);
-      el("line", { x1: PADL, x2: W - PADR, y1: y(max), y2: y(max), stroke: T.GRID, "stroke-width": 1 }, svg);
-      const mt = el("text", { x: W - PADR, y: y(max) - 2, "text-anchor": "end", "font-size": 10, fill: T.INK3 }, svg); mt.textContent = pct(max, 0);
+      el("line", { x1: PADL, x2: W - PADR, y1: y(top), y2: y(top), stroke: T.GRID, "stroke-width": 1 }, svg);
+      const mt = el("text", { x: PADL, y: y(top) - 3, "font-size": 10, fill: T.INK3 }, svg); mt.textContent = `최고 ${pct(top, 0)}`;
       el("polyline", { points: p.share.map((v, j) => `${x(j)},${y(v)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
       const lab0 = el("text", { x: PADL, y: H - 3, "font-size": 10, fill: T.INK3 }, svg); lab0.textContent = weekLabel(ew[0].w);
       const lab1 = el("text", { x: W - PADR, y: H - 3, "font-size": 10, fill: T.INK3, "text-anchor": "end" }, svg); lab1.textContent = weekLabel(ew[ew.length - 1].w);
@@ -306,6 +306,15 @@
     drawMajor();
     box.insertAdjacentHTML("afterend", tableHTML(["대분류", ...labels], labels.map((l, i) => [l, ...C.m[i].map((v, j) => (i === j ? `(${v})` : v))])));
 
+    // 좁은 화면: 히트맵 대신 먼저 보여줄 상위 쌍 목록 (히트맵은 아래에서 가로로 스크롤)
+    const pairs = [];
+    for (let i = 0; i < K; i++) for (let j = i + 1; j < K; j++) if (C.m[i][j]) pairs.push([labels[i], labels[j], C.m[i][j]]);
+    pairs.sort((a, b) => b[2] - a[2]);
+    const maxP = pairs.length ? pairs[0][2] : 1;
+    root.insertAdjacentHTML("afterbegin", `<div class="mobile-only"><h3 class="viz-sub" style="margin-top:0">가장 자주 함께 나온 분야</h3>
+      <ol class="rank">${pairs.slice(0, 10).map(([a, b, n]) => `<li><span>${A.esc(a)} × ${A.esc(b)}</span><span class="rank-bar"><span style="width:${(100 * n / maxP).toFixed(0)}%"></span></span><b>${n}</b></li>`).join("")}</ol>
+      <p class="muted" style="font-size:12.5px">전체 히트맵은 아래에서 옆으로 밀어 볼 수 있습니다.</p></div>`);
+
     const R = V.cooc_rel;
     const rl = R.rows.map((s) => (A.MINOR[s] ? A.MINOR[s].name : s)), cl = R.cols.map(majorName);
     const maxR = Math.max(1, ...R.m.flat());
@@ -369,6 +378,9 @@
       const linked = new Set(net.edges.flatMap((e) => [e[0], e[1]]));
       const kept = net.nodes.filter((d) => linked.has(d.id));
       if (kept.length < 3) { box.innerHTML = `<p class="viz-note">함께 나온 키워드 쌍이 아직 적습니다. 데이터가 더 쌓이면 연결망이 그려집니다.</p>`; return; }
+      const topEdges = net.edges.slice().sort((a, b) => b[2] - a[2]).slice(0, 10);
+      box.insertAdjacentHTML("beforeend", `<div class="mobile-only"><h3 class="viz-sub" style="margin-top:0">가장 자주 함께 나온 키워드</h3>
+        <ol class="rank">${topEdges.map(([a, b, w]) => `<li><span>${A.esc(a)} + ${A.esc(b)}</span><b>${w}</b></li>`).join("")}</ol></div>`);
       const maxN = Math.max(...kept.map((d) => d.n));
       const nodes = kept.map((d) => ({ ...d, r: 4 + 14 * Math.sqrt(d.n / maxN) }));
       const { P, E, maxW } = layout(nodes, net.edges, W, H);

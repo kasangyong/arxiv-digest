@@ -384,3 +384,26 @@ table.rise a:hover { text-decoration: underline; }
 .code-toggle { font-size: 13.5px; color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
 .code-toggle:hover { color: var(--text); }
 .code-toggle.on { color: var(--text); font-weight: 650; background: var(--surface-2); }
+
+/* 좁은 화면 시각화: 요약 목록 먼저, 차트는 가로 스크롤 */
+.mobile-only { display: none; }
+.rank { margin: 0 0 8px; padding-left: 22px; font-size: 13.5px; }
+.rank li { display: grid; grid-template-columns: 1fr 70px 34px; gap: 8px; align-items: center; padding: 3px 0; }
+.rank li:has(> b:nth-child(2)) { grid-template-columns: 1fr 34px; }
+.rank b { text-align: right; font-variant-numeric: tabular-nums; }
+.rank-bar { height: 6px; }
+.rank-bar span { display: block; height: 6px; background: var(--faint); border-radius: 0 3px 3px 0; }
+@media (max-width: 640px) {
+  .mobile-only { display: block; margin-bottom: 14px; }
+  .hm svg, .net svg { min-width: 620px; }
+  .hm, .net { overflow-x: auto; }
+  .viz-box { padding: 12px; }
+}
+@media (max-width: 640px) {
+  #v-mind svg { min-width: 760px; }
+}
+#v-rising { overflow-x: auto; }
+@media (max-width: 640px) {
+  #v-rising table.rise { min-width: 560px; }
+  .sm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
