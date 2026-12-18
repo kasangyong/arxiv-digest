@@ -93,7 +93,7 @@
     return topics.map((t) => {
       const mn = MINOR[t] || { name: t, major: "other" };
       return `<a class="tag${mn.major === REL ? " rel" : ""}" href="c.html?${qs({ m: mn.major, s: t })}">${esc(mn.name)}</a>`;
-    }).join("");
+    }).join(", ");
   }
   const paperURL = (it) => `p.html?${qs({ id: it.i, d: it.d })}`;
   const arxivId = (it) => it.a || it.i;
@@ -119,15 +119,15 @@
     SEEN.set(it.i, it);
     const code = safeURL(it.c);
     return `<article class="card${isRel(it) ? " rel" : ""}" data-id="${esc(it.i)}" data-d="${esc(it.d)}">
-      <div class="card-tags">${tagsHTML(it.t)}${showDate ? `<span class="date">${fmtDate(it.d)}</span>` : ""}</div>
+      <div class="card-tags">${isRel(it) ? `<b class="kick">신뢰성</b><span class="sep">/</span>` : ""}<span class="tags">${tagsHTML(it.t)}</span>${showDate ? `<span class="date">${fmtDate(it.d)}</span>` : ""}</div>
       <h3 class="headline"><a href="${paperURL(it)}">${esc(it.h)}</a></h3>
       <div class="orig">${it.m ? `<span class="method">${esc(it.m)}</span>` : ""}${esc(it.o)}</div>
       <p class="summary clamp">${esc(it.s)}</p>
       <div class="detail" hidden></div>
       <div class="card-foot">
         <button type="button" class="expand" aria-expanded="false">자세히 ▾</button>
-        <a href="https://arxiv.org/abs/${esc(arxivId(it))}" target="_blank" rel="noopener">arXiv ↗</a>
-        <a href="https://arxiv.org/pdf/${esc(arxivId(it))}" target="_blank" rel="noopener">PDF ↗</a>
+        <a href="https://arxiv.org/abs/${esc(arxivId(it))}" target="_blank" rel="noopener">원문</a>
+        <a href="https://arxiv.org/pdf/${esc(arxivId(it))}" target="_blank" rel="noopener">PDF</a>
         ${code ? `<a class="code" href="${esc(code)}" target="_blank" rel="noopener" title="초록에 적힌 코드 저장소">코드 ↗</a>` : ""}
         ${it.an ? `<span>저자 ${it.an}명</span>` : ""}
         ${saveBtn(it)}
@@ -499,7 +499,7 @@
       <h1>${esc(p.h)}</h1>
       <div class="orig">${p.m ? `<span class="method">${esc(p.m)}</span>` : ""}${esc(p.o)}</div>
       <div class="authors">${esc(p.au.join(", "))}${more} · ${esc(p.cat || "")} · 게시 ${fmtDate(p.p)}</div>
-      <div class="card-tags" style="margin-bottom:12px">${tagsHTML(p.t)}</div>
+      <div class="card-tags" style="margin-bottom:12px"><span class="tags">${tagsHTML(p.t)}</span></div>
       ${p.f ? `<p><span class="flag">수치 확인 필요</span> <span style="font-size:13.5px;color:var(--muted)">요약에 초록에서 확인되지 않은 수치가 있을 수 있습니다.</span></p>` : ""}
       <div class="summary-box">
         <div class="field"><h4>한 줄 요약</h4><p>${esc(p.s)}</p></div>
@@ -630,14 +630,7 @@
     return window.PaperLensViz.render(api);
   }
 
-  function pageCompare() {
-    markNav("");
-    setTitle("목록 스타일 비교");
-    if (!window.PaperLensCompare) { app.innerHTML = `<p class="empty">비교 스크립트를 불러오지 못했습니다.</p>`; return; }
-    return window.PaperLensCompare.render({ app, META, MINOR, MAJOR, getJSON, esc, fmtDate, qs });
-  }
-
-  const PAGES = { saved: pageSaved, compare: pageCompare, home: pageFeed, day: pageFeed, category: pageCategory, paper: pagePaper, weekly: pageWeekly, search: pageSearch, about: pageAbout, insights: pageInsights };
+  const PAGES = { saved: pageSaved, home: pageFeed, day: pageFeed, category: pageCategory, paper: pagePaper, weekly: pageWeekly, search: pageSearch, about: pageAbout, insights: pageInsights };
 
   getJSON("data/meta.json").then((meta) => {
     indexMeta(meta);

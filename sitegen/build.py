@@ -41,7 +41,6 @@ PAGES = {
     "search.html": ("search", "검색"),
     "saved.html": ("saved", "저장함"),
     "about.html": ("about", "소개"),
-    "compare.html": ("compare", "목록 스타일 비교"),  # 임시: 스타일을 고르면 지운다
 }
 MAX_AUTHORS = 8
 SITE_URL = os.environ.get("SITE_URL", "https://kasangyong.github.io/arxiv-digest/").rstrip("/") + "/"
