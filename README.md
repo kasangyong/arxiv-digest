@@ -73,7 +73,7 @@ python scripts/preview.py                           # http://127.0.0.1:8765
 - `.github/workflows/deploy.yml`: `data/`, `sitegen/` 변경을 push하면 사이트만 재배포
 - Secret: `GEMINI_API_KEY`
 
-무료 한도(제3자 자료 기준, 미확인): Flash-Lite 약 500회/일, Flash 약 20회/일. 실제 한도는 Google AI Studio에서 확인 후 `RPM`, `MAX_REQUESTS`, `HEADLINE_MAX_REQUESTS` 환경변수로 조정합니다. 일일 한도에 닿으면 정상 종료하고 다음 실행에서 이어서 처리합니다.
+무료 한도: Flash는 하루 20회로 확인됨(2026-12-18, 429 응답). Flash-Lite는 제3자 자료 기준 약 500회/일(미확인, 250회까지는 문제없었음). 실제 한도는 Google AI Studio에서 확인 후 `RPM`, `MAX_REQUESTS`, `HEADLINE_MAX_REQUESTS` 환경변수로 조정합니다. 일일 한도에 닿으면 정상 종료하고 다음 실행에서 이어서 처리합니다.
 
 ## 주의
 
