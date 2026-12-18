@@ -9,6 +9,7 @@
 
   const app = document.getElementById("app");
   const PAGE = document.body.dataset.page;
+  const BUILD = document.body.dataset.build || "";
   const Q = new URLSearchParams(location.search);
   const PAGE_SIZE = 30;
   const REL = "reliability";
@@ -36,7 +37,8 @@
   function getJSON(path) {
     if (!cache.has(path)) {
       // 일시적인 실패(배포·재빌드 중 등)는 잠깐 쉬었다가 두 번 더 시도한다. 404는 바로 실패.
-      const load = (left) => fetch(path).then((r) => {
+      const url = BUILD ? `${path}${path.includes("?") ? "&" : "?"}v=${BUILD}` : path;
+      const load = (left) => fetch(url).then((r) => {
         if (r.status === 404) throw Object.assign(new Error(`${path}: 404`), { final: true });
         if (!r.ok) throw new Error(`${path}: ${r.status}`);
         return r.json();

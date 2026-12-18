@@ -14,9 +14,11 @@
 """
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import shutil
+import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -195,9 +197,14 @@ def build_feeds(records: list[dict], out: Path):
 def build_pages(out: Path):
     env = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=True)
     tpl = env.get_template("page.html")
+    # 캐시 꼬리표: 정적 파일은 내용 해시, 데이터는 빌드 시각. 배포 뒤 브라우저가 예전 파일(또는 배포 도중 받은
+    # 실패 응답)을 캐시에서 다시 쓰지 않게 주소를 바꾼다.
+    asset = {f.name: f"static/{f.name}?v={hashlib.sha1(f.read_bytes()).hexdigest()[:10]}"
+             for f in (HERE / "static").iterdir() if f.is_file()}
+    build_id = time.strftime("%Y%m%d%H%M%S")
     for name, (page, title) in PAGES.items():
         html = tpl.render(page=page, title=title, site_url=SITE_URL, url=SITE_URL + ("" if name == "index.html" else name),
-                          majors=[(s, n) for s, n, _ in MAJORS])
+                          majors=[(s, n) for s, n, _ in MAJORS], asset=asset, build_id=build_id)
         (out / name).write_text(html, encoding="utf-8")
     shutil.copytree(HERE / "static", out / "static", dirs_exist_ok=True)
     (out / ".nojekyll").write_text("")
