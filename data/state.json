@@ -1,40 +1,90 @@
 {
  "sources": {
   "2026-12-15": {
-   "sha": "62421253ab7af42f8bd4b961179e31053498036f",
-   "rows": 458,
-   "complete": false
+   "sha": "9a45aad92ca0551526dddc83dc50f3169fa291c9",
+   "rows": 468,
+   "complete": true
   },
   "2026-12-14": {
-   "sha": "857985525b28228ad2411e21c29fcc1dee2a40a6",
-   "rows": 374,
-   "complete": false
+   "sha": "699c897a0a7cffa1c255a93b628e5826e6c879f5",
+   "rows": 379,
+   "complete": true
   },
   "2026-12-13": {
-   "sha": "ecfc9c0ce0bd74eb43c59278a26be19dc6e3e0a6",
-   "rows": 232,
-   "complete": false
+   "sha": "7c776434300996d48e3cd70f711b23f61c7cd319",
+   "rows": 237,
+   "complete": true
   },
   "2026-12-12": {
    "sha": "4e7ff1b7f6c90e59baa887f0e18c7e52cb1907ff",
    "rows": 305,
-   "complete": false
+   "complete": true
   },
   "2026-12-11": {
    "sha": "1f4f96a128f2b2cb48f801d56c872ffeec4d12ac",
    "rows": 470,
-   "complete": false
+   "complete": true
   },
   "2026-12-10": {
    "sha": "b12bfb3a454a846ab4eeabbae9b35ad98f62346d",
    "rows": 456,
-   "complete": false
+   "complete": true
   },
   "2026-12-09": {
    "sha": "8f8db642382d8585b0d755b54c42061804aa7740",
    "rows": 422,
+   "complete": true
+  },
+  "2026-12-16": {
+   "sha": "90b66e68470b71459afff075ccfe2568ad0d6c55",
+   "rows": 399,
+   "complete": false
+  },
+  "2026-12-08": {
+   "sha": "197182d3c300ffcb6bc9781e9ba0a24e1d707547",
+   "rows": 533,
+   "complete": false
+  },
+  "2026-12-07": {
+   "sha": "874e93d08919ed65b024db7fe88a72646769b6ad",
+   "rows": 409,
+   "complete": true
+  },
+  "2026-12-06": {
+   "sha": "6cee6757b54a0fe02bde8eeadc756fec555a9929",
+   "rows": 234,
+   "complete": true
+  },
+  "2026-12-05": {
+   "sha": "7e7581cfc9c9245fb55b3e3a00521e70ea013329",
+   "rows": 347,
+   "complete": true
+  },
+  "2026-12-04": {
+   "sha": "f30ec1be036d4c303289839825b724d1687680b7",
+   "rows": 446,
+   "complete": false
+  },
+  "2026-12-03": {
+   "sha": "ba850b6f09aec49a19d3d34e66790671450f14bc",
+   "rows": 520,
+   "complete": true
+  },
+  "2026-12-02": {
+   "sha": "70da719d4309e601f3fa0e02cc9824052a54ccc0",
+   "rows": 484,
+   "complete": true
+  },
+  "2026-12-01": {
+   "sha": "7c1e23e84468900ac117461e509bf6173fc5c0a0",
+   "rows": 632,
+   "complete": true
+  },
+  "2026-11-30": {
+   "sha": "28ffa92e2cf3ab6edb5e30dc863788a7c3e82840",
+   "rows": 448,
    "complete": false
   }
  },
- "updated_at": "2026-12-18T04:06:07Z"
+ "updated_at": "2026-12-19T07:29:02Z"
 }
