@@ -13,15 +13,18 @@
   dist/feed.xml, dist/feeds/<대분류>.xml   Atom 피드 (최신 100편 / 분야별 50편)
 """
 import argparse
-import asyncio
 import hashlib
 import json
 import os
 import shutil
+import subprocess
+import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from html import escape as html_escape
 from xml.sax.saxutils import escape as xml_escape
 
 from jinja2 import Environment, FileSystemLoader
@@ -149,21 +152,28 @@ def build_data(records: list[dict], out: Path) -> dict:
     return meta
 
 
-async def build_search(records: list[dict], out: Path):
-    from pagefind.index import IndexConfig, PagefindIndex
+def build_search(records: list[dict], out: Path):
+    """논문마다 작은 HTML을 임시 폴더에 쓰고 Pagefind 명령줄 도구로 한 번에 색인한다.
 
-    cfg = IndexConfig(output_path=str(out / "pagefind"), force_language="ko")
-    async with PagefindIndex(config=cfg) as index:
-        for r in records:
+    Python API(add_custom_record)는 편당 약 0.1초라 1만 편에 20분이 걸렸다. 명령줄 도구는 1천 편에 4초.
+    결과 링크는 meta "link"에 담고, 검색 페이지(app.js)가 그 값으로 바꿔 쓴다.
+    """
+    e = html_escape
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp)
+        for n, r in enumerate(records):
             content = " ".join([r["headline_ko"], r["summary_ko"], r["plain_ko"], r["why_ko"],
                                 r["title"], r["method_name"], " ".join(r["keywords"])])
-            await index.add_custom_record(
-                url=f"p.html?id={r['base_id']}&d={r['dt']}",
-                content=content,
-                language="ko",
-                meta={"title": r["headline_ko"], "image": "", "original": r["title"], "date": r["dt"]},
-                filters={"분야": [m for m in r["majors"]]},
-            )
+            filters = "".join(f'<span data-pagefind-filter="분야">{e(m)}</span>' for m in r["majors"])
+            (src / f"{n}.html").write_text(
+                '<!doctype html><html lang="ko"><body data-pagefind-body>'
+                f'<h1 data-pagefind-meta="title">{e(r["headline_ko"])}</h1>'
+                f'<span data-pagefind-meta="original">{e(r["title"])}</span>'
+                f'<span data-pagefind-meta="date">{e(r["dt"])}</span>'
+                f'<span data-pagefind-meta="link">p.html?id={e(r["base_id"])}&amp;d={e(r["dt"])}</span>'
+                f'<div>{filters}</div><p>{e(content)}</p></body></html>', encoding="utf-8")
+        subprocess.run([sys.executable, "-m", "pagefind", "--site", str(src), "--output-path", str(out / "pagefind"),
+                        "--force-language", "ko"], check=True, stdout=subprocess.DEVNULL)
 
 
 def _atom(title: str, self_path: str, html_path: str, records: list[dict]) -> str:
@@ -231,7 +241,7 @@ def main():
     build_pages(out)
     build_feeds(records, out)
     if not args.no_search:
-        asyncio.run(build_search(records, out))
+        build_search(records, out)
     print(f"built {out}: {meta['total']} papers, {len(meta['days'])} days, {len(meta['digests'])} digests")
 
 

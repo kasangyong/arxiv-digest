@@ -575,7 +575,7 @@
     const base = location.pathname.replace(/[^/]*$/, "");
     const ui = new window.PagefindUI({
       element: "#search", showSubResults: false, showImages: false, resetStyles: false, baseUrl: base,
-      processResult: (r) => { r.meta.title = r.meta.title || r.url; return r; },
+      processResult: (r) => { if (r.meta.link) r.url = base + r.meta.link; r.meta.title = r.meta.title || r.url; return r; },
     });
     const q = Q.get("q");
     if (q) ui.triggerSearch(q);
