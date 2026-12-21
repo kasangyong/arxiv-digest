@@ -207,6 +207,7 @@ def build_pages(out: Path):
                           majors=[(s, n) for s, n, _ in MAJORS], asset=asset, build_id=build_id)
         (out / name).write_text(html, encoding="utf-8")
     shutil.copytree(HERE / "static", out / "static", dirs_exist_ok=True)
+    shutil.copy2(HERE / "static" / "sw.js", out / "sw.js")  # 범위가 /arxiv-digest/ 전체가 되도록 맨 위에 둔다
     (out / ".nojekyll").write_text("")
 
 
