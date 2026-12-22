@@ -162,16 +162,18 @@ def build_search(records: list[dict], out: Path):
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp)
         for n, r in enumerate(records):
-            content = " ".join([r["headline_ko"], r["summary_ko"], r["plain_ko"], r["why_ko"],
+            # 헤드라인은 <h1>에 이미 있으므로 본문에서는 뺀다 (발췌에 두 번 나오지 않게)
+            content = " ".join([r["summary_ko"], r["plain_ko"], r["why_ko"],
                                 r["title"], r["method_name"], " ".join(r["keywords"])])
             filters = "".join(f'<span data-pagefind-filter="분야">{e(m)}</span>' for m in r["majors"])
             (src / f"{n}.html").write_text(
                 '<!doctype html><html lang="ko"><body data-pagefind-body>'
                 f'<h1 data-pagefind-meta="title">{e(r["headline_ko"])}</h1>'
-                f'<span data-pagefind-meta="original">{e(r["title"])}</span>'
+                # 메타·필터는 data-pagefind-ignore로 감싸 본문(발췌)에 섞이지 않게 한다
+                f'<div data-pagefind-ignore><span data-pagefind-meta="original">{e(r["title"])}</span>'
                 f'<span data-pagefind-meta="date">{e(r["dt"])}</span>'
                 f'<span data-pagefind-meta="link">p.html?id={e(r["base_id"])}&amp;d={e(r["dt"])}</span>'
-                f'<div>{filters}</div><p>{e(content)}</p></body></html>', encoding="utf-8")
+                f'{filters}</div><p>{e(content)}</p></body></html>', encoding="utf-8")
         subprocess.run([sys.executable, "-m", "pagefind", "--site", str(src), "--output-path", str(out / "pagefind"),
                         "--force-language", "ko"], check=True, stdout=subprocess.DEVNULL)
 
