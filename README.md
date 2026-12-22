@@ -60,21 +60,6 @@ const 논문일보 = {
 
 </details>
 
-<details>
-<summary><b>그림 고치기</b></summary>
-
-원본은 `docs/diagrams/*.drawio`입니다. draw.io에서 고친 뒤 SVG를 다시 뽑습니다.
-
-```bash
-draw.io -x -f svg -b 24 -o docs/diagrams/pipeline-overview.svg docs/diagrams/pipeline-overview.drawio
-```
-
-`scripts/make_diagrams.py`는 처음 그림을 만든 생성기라, 다시 실행하면 `.drawio`를 덮어씁니다. 직접 고친 뒤에는 실행하지 마세요.
-
-README 맨 위 글자 로고는 `python scripts/make_readme_art.py`(`pip install fonttools brotli` 필요), 시연 GIF는 `python scripts/make_readme_demo.py`(ffmpeg 필요)로 다시 만듭니다.
-
-</details>
-
 ## 자동화
 
 | 워크플로 | 언제 | 하는 일 |
