@@ -433,8 +433,78 @@
   "2026-09-29": {
    "sha": "86ce89b39df9a332951c296130a552014595d8f1",
    "rows": 800,
+   "complete": true
+  },
+  "2026-12-25": {
+   "sha": "da41b68743e1bdcf7dbba333020615d561add3b4",
+   "rows": 73,
+   "complete": true
+  },
+  "2026-09-28": {
+   "sha": "28e44d3f1fc8506df2d9e34e983eb09b1bdfbce9",
+   "rows": 763,
+   "complete": false
+  },
+  "2026-09-27": {
+   "sha": "91392c890774081d555602c3bfdf3883292e820e",
+   "rows": 454,
+   "complete": true
+  },
+  "2026-09-26": {
+   "sha": "43d3f1e69103982427ead0d9461c76ab77822905",
+   "rows": 62,
+   "complete": true
+  },
+  "2026-09-25": {
+   "sha": "a50dbd6a0d8fec2a2857b137517781e785451299",
+   "rows": 398,
+   "complete": true
+  },
+  "2026-09-24": {
+   "sha": "e0644bf5c4379b725a4f115862d5f6b0ad10c1ed",
+   "rows": 323,
+   "complete": false
+  },
+  "2026-09-23": {
+   "sha": "a16b647cfcffabfb38cb5474e99ac85d41c2ca6d",
+   "rows": 345,
+   "complete": false
+  },
+  "2026-09-22": {
+   "sha": "f50be31f7e09ac08df59bfed2e5f3353f1c25d4a",
+   "rows": 328,
+   "complete": true
+  },
+  "2026-09-21": {
+   "sha": "656256752ddd127de1a7f25029390672bd5e63bd",
+   "rows": 272,
+   "complete": true
+  },
+  "2026-09-19": {
+   "sha": "f1d869b4fe98d50ebfdbcd9cd499e65bb4d47683",
+   "rows": 45,
+   "complete": true
+  },
+  "2026-09-18": {
+   "sha": "5f1459ad443ee6d7cf9198042743894d6f6cfea5",
+   "rows": 280,
+   "complete": true
+  },
+  "2026-09-17": {
+   "sha": "a4c6b6b371d5e1ae837c5e9806b4ac93ccce25fe",
+   "rows": 330,
+   "complete": false
+  },
+  "2026-09-16": {
+   "sha": "bac7803056debd70ee0d51b85f2237b3abe84d09",
+   "rows": 362,
+   "complete": false
+  },
+  "2026-09-15": {
+   "sha": "06d79b472c3dc60f71ef29e21a348a02e2d1ac62",
+   "rows": 360,
    "complete": false
   }
  },
- "updated_at": "2026-12-27T07:38:38Z"
+ "updated_at": "2026-12-28T10:21:07Z"
 }
