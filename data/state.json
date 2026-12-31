@@ -584,7 +584,12 @@
    "sha": "ad2e76dd21f759561cb20938d3823e8bd8e32121",
    "rows": 472,
    "complete": false
+  },
+  "2026-12-28": {
+   "sha": "dc16765b55699b26fa8e26c8a7bdc69d3402b8b2",
+   "rows": 289,
+   "complete": false
   }
  },
- "updated_at": "2026-12-30T10:24:37Z"
+ "updated_at": "2026-12-31T07:09:31Z"
 }
