@@ -436,9 +436,9 @@
    "complete": true
   },
   "2026-12-25": {
-   "sha": "575e057060d852895e5f2614ba55a7971b8c06bd",
-   "rows": 268,
-   "complete": false
+   "sha": "7a5eb8eeacb9f16bd57ad62a1acf10421b1d3d0a",
+   "rows": 271,
+   "complete": true
   },
   "2026-09-28": {
    "sha": "28e44d3f1fc8506df2d9e34e983eb09b1bdfbce9",
@@ -506,13 +506,13 @@
    "complete": true
   },
   "2026-12-26": {
-   "sha": "3f51a945866a451d3a4a1303187ee882dd5e6da2",
-   "rows": 148,
+   "sha": "94b8ab2bc31d709e790f28728778a9918ee1add0",
+   "rows": 157,
    "complete": true
   },
   "2026-12-27": {
-   "sha": "b7e321401672e0db51690647f18273fc214a8f01",
-   "rows": 156,
+   "sha": "a0995dd390e40c033ebd362dd67debdcc26d5689",
+   "rows": 167,
    "complete": true
   },
   "2026-09-14": {
@@ -543,12 +543,12 @@
   "2026-09-09": {
    "sha": "ed15eb046962889f37c85035a6b2bb97185438fc",
    "rows": 336,
-   "complete": false
+   "complete": true
   },
   "2026-09-08": {
    "sha": "177d7753988d2dfb3dcdeca0809dfe278ee9b1c1",
    "rows": 359,
-   "complete": false
+   "complete": true
   },
   "2026-09-07": {
    "sha": "0bbbef2791e3e54c68993237558ca7706e2987e2",
@@ -558,12 +558,12 @@
   "2026-09-06": {
    "sha": "306d26e3196b08c112091c0d3016137a6e6cd6d1",
    "rows": 121,
-   "complete": false
+   "complete": true
   },
   "2026-09-05": {
    "sha": "599e31d0b4e33c79de7f3d9f59c6dc84f2e0450e",
    "rows": 225,
-   "complete": false
+   "complete": true
   },
   "2026-09-04": {
    "sha": "182e540ee09ef665baad094825ab4dc3b1b5d097",
@@ -573,23 +573,83 @@
   "2026-09-03": {
    "sha": "eda815ee2695a5a22cd845ad0d2ed2879c9c0094",
    "rows": 309,
-   "complete": false
+   "complete": true
   },
   "2026-09-02": {
    "sha": "6f5b36720f108ca505e810c40232951e85af5e6d",
    "rows": 338,
-   "complete": false
+   "complete": true
   },
   "2026-09-01": {
    "sha": "ad2e76dd21f759561cb20938d3823e8bd8e32121",
    "rows": 472,
-   "complete": false
+   "complete": true
   },
   "2026-12-28": {
-   "sha": "dc16765b55699b26fa8e26c8a7bdc69d3402b8b2",
-   "rows": 289,
+   "sha": "0224e6a6aaca0cdaa990247c2a7911c4c2a5f302",
+   "rows": 296,
+   "complete": true
+  },
+  "2026-12-29": {
+   "sha": "65d279a73916e0f1f70d2fdd4fb7a5aad795b4c2",
+   "rows": 417,
+   "complete": true
+  },
+  "2026-08-31": {
+   "sha": "970dd8ea2e25b3f170f57ab13625d472ff7ce095",
+   "rows": 347,
+   "complete": true
+  },
+  "2026-08-30": {
+   "sha": "8b9041d4d33f3136930deab4ffdeaa054366709c",
+   "rows": 169,
+   "complete": true
+  },
+  "2026-08-29": {
+   "sha": "2b5104656c8419951c2e552c5029d0f94abb13b3",
+   "rows": 232,
+   "complete": true
+  },
+  "2026-08-28": {
+   "sha": "3d01c6a845be3414d4e3caac1a7cfb6916d816fe",
+   "rows": 308,
+   "complete": true
+  },
+  "2026-08-27": {
+   "sha": "786de5ee9f10f3402258173119f2137a670f459e",
+   "rows": 312,
+   "complete": true
+  },
+  "2026-08-26": {
+   "sha": "11a366d7a3320d513f87fb947fe4f4f9c045d62e",
+   "rows": 316,
+   "complete": true
+  },
+  "2026-08-25": {
+   "sha": "08e3505f08eea227485836540d82cfddccb6efa5",
+   "rows": 344,
+   "complete": true
+  },
+  "2026-08-24": {
+   "sha": "f7c60c060e8750c25bda619c0d0d4afa0ceec702",
+   "rows": 263,
+   "complete": true
+  },
+  "2026-08-23": {
+   "sha": "07c45fcbba8d8ae1eeae660f08d4d788bc565a3a",
+   "rows": 159,
    "complete": false
+  },
+  "2026-08-22": {
+   "sha": "33a34966fd63a84649d1c663b840019b66bd7f67",
+   "rows": 182,
+   "complete": true
+  },
+  "2026-08-21": {
+   "sha": "a3738b5f174cf445832221df22e83df267328f57",
+   "rows": 254,
+   "complete": true
   }
  },
- "updated_at": "2026-12-31T07:09:31Z"
+ "updated_at": "2027-01-01T08:48:00Z"
 }
